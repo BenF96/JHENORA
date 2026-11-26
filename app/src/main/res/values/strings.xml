@@ -306,6 +306,9 @@
     <!-- Admin: delete user -->
     <string name="user_delete">Delete user</string>
     <string name="user_delete_title">Delete %1$s?</string>
+    <string name="display_delete">Delete display account</string>
+    <string name="display_delete_confirm">Delete</string>
+    <string name="display_delete_message">This permanently removes the display account %1$s. Any screen signed in with it will stop showing announcements and events. This can\'t be undone.</string>
     <string name="user_delete_message">This permanently removes their login and profile, along with every announcement and event they posted. If they lead an organization, it will be left without a leader. This can\'t be undone.</string>
     <string name="user_detail_role">Role: %1$s</string>
     <string name="user_detail_department">Department: %1$s</string>

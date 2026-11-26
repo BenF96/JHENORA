@@ -47,7 +47,7 @@ public class AdminLiveDisplayFragment extends Fragment {
 
         viewModel = new ViewModelProvider(requireActivity()).get(AdminViewModel.class);
 
-        adapter = new DisplayAccountAdapter(new ArrayList<>());
+        adapter = new DisplayAccountAdapter(new ArrayList<>(), this::confirmDelete);
         binding.rvDisplayAccounts.setAdapter(adapter);
 
         viewModel.displayAccounts.observe(getViewLifecycleOwner(), this::refreshList);
@@ -103,6 +103,23 @@ public class AdminLiveDisplayFragment extends Fragment {
     }
 
     /**
+     * Asks before permanently deleting a display account. The delete-user Edge Function removes
+     * the auth login and profile row and writes the audit log; the list refreshes on success.
+     */
+    private void confirmDelete(User account) {
+        String name = account.getFullName();
+        if (name == null || name.isEmpty()) name = account.getEmail() != null ? account.getEmail() : "this display";
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(getString(R.string.user_delete_title, name))
+                .setMessage(getString(R.string.display_delete_message, name))
+                .setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.display_delete_confirm, (d, w) -> viewModel.deleteUser(account))
+                .show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setTextColor(requireContext().getColor(R.color.danger));
+    }
+
+    /**
      * Shown once, right after creation: there's no way to view the password again later, and
      * whoever sets up the physical kiosk device needs to type these credentials in.
      */
@@ -124,10 +141,16 @@ public class AdminLiveDisplayFragment extends Fragment {
     }
 
     private static class DisplayAccountAdapter extends RecyclerView.Adapter<DisplayAccountAdapter.VH> {
-        private List<User> items;
+        interface OnDeleteListener {
+            void onDelete(User account);
+        }
 
-        DisplayAccountAdapter(List<User> items) {
+        private List<User> items;
+        private final OnDeleteListener onDelete;
+
+        DisplayAccountAdapter(List<User> items, OnDeleteListener onDelete) {
             this.items = items;
+            this.onDelete = onDelete;
         }
 
         void update(List<User> newItems) {
@@ -149,6 +172,7 @@ public class AdminLiveDisplayFragment extends Fragment {
             holder.tvName.setText(account.getFullName());
             holder.tvEmail.setText(account.getEmail());
             holder.tvCreated.setText("Created " + DateUtils.formatDate(account.getCreatedAt()));
+            holder.btnDelete.setOnClickListener(v -> onDelete.onDelete(account));
         }
 
         @Override
@@ -160,12 +184,14 @@ public class AdminLiveDisplayFragment extends Fragment {
             final android.widget.TextView tvName;
             final android.widget.TextView tvEmail;
             final android.widget.TextView tvCreated;
+            final android.widget.ImageButton btnDelete;
 
             VH(@NonNull View itemView) {
                 super(itemView);
                 tvName = itemView.findViewById(R.id.tv_name);
                 tvEmail = itemView.findViewById(R.id.tv_email);
                 tvCreated = itemView.findViewById(R.id.tv_created);
+                btnDelete = itemView.findViewById(R.id.btn_delete);
             }
         }
     }

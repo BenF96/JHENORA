@@ -18,6 +18,19 @@ flutter build apk --release        # or: flutter build appbundle
 flutter build windows --release    # output in build/windows/x64/runner/Release
 ```
 
+### Windows installer
+
+`flutter build windows` produces a portable folder (`jhenora.exe` plus its DLLs and `data/`). To package it as an installer with a setup wizard, Start-menu and desktop shortcuts and an uninstaller, use [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`):
+
+```sh
+flutter build windows --release
+"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" windows\installer\jhenora.iss
+```
+
+The output is `build\installer\JHENORA-Setup-<version>.exe`. It installs for the current user without admin rights, or for all users if chosen in the wizard. Keep `AppVersion` in `windows/installer/jhenora.iss` in step with `pubspec.yaml`. The C++ runtime DLLs are bundled, so target PCs don't need the Visual C++ Redistributable.
+
+The installer isn't code-signed, so Windows SmartScreen shows "Windows protected your PC" on first run (**More info → Run anyway**). Signing it needs a code-signing certificate.
+
 Android release signing reads `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Without that file, release builds are signed with the debug key. Keep the keystore and `key.properties` out of git; `.gitignore` already excludes them.
 
 The Android application ID is still `com.campus.campusmate`, so this build installs as an upgrade over the Java app. The version is set in `pubspec.yaml` (`2.0.0+13`). The build number is Android's `versionCode`, which must keep increasing past the Java app's last one (12).

@@ -1,0 +1,54 @@
+name: campusmate
+description: "JHENORA campus hub for Romblon State University (Android and Windows)."
+publish_to: 'none'
+
+# build-name is Android's versionName and the Windows file version; build-number is Android's
+# versionCode. The versionCode must stay above the Java app's last one (12) or Android refuses
+# the upgrade, so never lower it.
+version: 2.0.0+13
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  provider: ^6.1.5+1
+  http: ^1.6.0
+  intl: ^0.20.3
+  flutter_secure_storage: ^11.2.0
+  shared_preferences: ^2.5.6
+  path_provider: ^2.1.6
+  cached_network_image: ^3.4.1
+  image_picker: ^1.2.4
+  image: ^4.13.1
+  url_launcher: ^6.3.3
+  connectivity_plus: ^7.3.1
+  flutter_local_notifications: ^22.3.3
+  workmanager: ^0.10.10
+  web_socket_channel: ^3.0.3
+  uuid: ^4.6.0
+  wakelock_plus: ^1.7.0
+  window_manager: ^0.5.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+
+  fonts:
+    - family: GoogleSans
+      fonts:
+        - asset: assets/fonts/google_sans_regular.ttf
+          weight: 400
+        - asset: assets/fonts/google_sans_medium.ttf
+          weight: 500
+        - asset: assets/fonts/google_sans_bold.ttf
+          weight: 700

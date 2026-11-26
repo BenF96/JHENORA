@@ -17,6 +17,17 @@ Production Android app for Romblon State University centralizing announcements, 
 - **DI**: Manual repository injection (no Hilt/Dagger)
 - **minSdk**: 26, **targetSdk**: 36
 
+## Flutter app (Android + Windows)
+
+`flutter_app/` is the Flutter version of the app for Android and Windows, on the same Supabase backend. See `flutter_app/README.md`.
+
+- Dart/Flutter, MVVM with `ChangeNotifier` viewmodels + `provider`, repositories with manual DI (`lib/repositories/repository_provider.dart`)
+- `http` REST client (`lib/network/supabase_client.dart`) with the same PostgREST filters, 401 refresh and error handling as the Java `SupabaseManager`
+- `flutter_secure_storage` for the session, a JSON-file offline cache, `cached_network_image`, `flutter_local_notifications`, `workmanager` (Android background sync)
+- Same application ID (`com.campus.campusmate`); bump `version:` in `pubspec.yaml`, and keep the build number above 12
+- Wide windows (≥900px) use a navigation rail, and content is width-capped; keep both layouts working when adding screens
+- Run `flutter analyze` and `flutter test` in `flutter_app/` before committing
+
 ## Architecture Layers
 
 Presentation → ViewModel → Repository → Remote Data Source / Local Database → Supabase Backend

@@ -20,6 +20,8 @@ The name works on two levels. It is built from letters of the team members' name
 | **R** | Real-time | Updates delivered live, with offline access when the connection drops |
 | **A** | Announcements | University and department announcements, with priority levels and search |
 
+> **Flutter version:** `flutter_app/` contains a Flutter port of this app for **Android and Windows**, using the same Supabase backend. See [`flutter_app/README.md`](flutter_app/README.md).
+
 ## Features
 
 - **Announcements**: a searchable, filterable feed with department tabs, priorities, attachments and bookmarks.

@@ -9,6 +9,12 @@ plugins {
 val versionProps = Properties().apply {
     load(providers.fileContents(layout.projectDirectory.file("version.properties")).asText.get().reader())
 }
+// Release signing credentials, from the gitignored root local.properties (absent on CI/other clones).
+val signingProps = Properties().apply {
+    val f = rootProject.layout.projectDirectory.file("local.properties")
+    val text = providers.fileContents(f).asText.orNull
+    if (text != null) load(text.reader())
+}
 val appVersionCode = versionProps.getProperty("VERSION_CODE", "1").trim().toInt()
 val appVersionName = versionProps.getProperty("VERSION_NAME", "1.0.0").trim()
 
@@ -27,11 +33,16 @@ android {
 
     signingConfigs {
         create("release") {
-            // Fill these in your local.properties or environment variables for security
-            // storeFile = file("path/to/your/keystore.jks")
-            // storePassword = "your_store_password"
-            // keyAlias = "your_key_alias"
-            // keyPassword = "your_key_password"
+            // Credentials live in the gitignored local.properties (RELEASE_STORE_FILE,
+            // RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD), never in git.
+            // Without them the release build is left unsigned.
+            val storePath = signingProps.getProperty("RELEASE_STORE_FILE")
+            if (!storePath.isNullOrBlank()) {
+                storeFile = file(storePath)
+                storePassword = signingProps.getProperty("RELEASE_STORE_PASSWORD")
+                keyAlias = signingProps.getProperty("RELEASE_KEY_ALIAS")
+                keyPassword = signingProps.getProperty("RELEASE_KEY_PASSWORD")
+            }
         }
     }
 

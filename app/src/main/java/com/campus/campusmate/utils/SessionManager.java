@@ -160,12 +160,24 @@ public class SessionManager {
     }
 
     /**
-     * Checks if a user is currently logged in.
+     * Checks if a user is currently logged in. Requires both the cached user and an access
+     * token: a user without a token would have every request sent as the anon key, which RLS
+     * answers with empty results, so that state counts as logged out.
      *
      * @return True if logged in, false otherwise.
      */
     public boolean isLoggedIn() {
-        return prefs.getString(Constants.PREF_USER_ID, null) != null;
+        String token = prefs.getString(Constants.PREF_ACCESS_TOKEN, null);
+        return prefs.getString(Constants.PREF_USER_ID, null) != null
+                && token != null && !token.isEmpty();
+    }
+
+    /**
+     * True when a user is cached but their tokens are gone: the half-signed-out state left
+     * by older builds after a failed token refresh. Callers should {@link #clearSession()}.
+     */
+    public boolean hasStaleSession() {
+        return prefs.getString(Constants.PREF_USER_ID, null) != null && !isLoggedIn();
     }
 
     /**

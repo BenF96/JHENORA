@@ -90,11 +90,7 @@ public class EditProfileActivity extends BaseActivity<ActivityEditProfileBinding
     }
 
     private void handleStaleSession() {
-        UiUtils.showToast(this, "Session expired or profile deleted. Please register again.");
-        session.clearSession();
-        android.content.Intent intent = new android.content.Intent(this, WelcomeActivity.class);
-        intent.setFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
+        com.campus.campusmate.utils.SessionExpiry.profileMissing(this);
         finish();
     }
 

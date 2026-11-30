@@ -44,6 +44,7 @@ public class SupabaseManager {
      */
     private SupabaseManager(Context context) {
         SessionManager session = new SessionManager(context);
+        Context appContext = context.getApplicationContext();
 
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
         logging.setLevel(BuildConfig.DEBUG
@@ -100,13 +101,22 @@ public class SupabaseManager {
                                 .build();
 
                         try (Response refreshResponse = refreshClient.newCall(refreshRequest).execute()) {
+                            int code = refreshResponse.code();
+                            if (code == 400 || code == 401 || code == 403) {
+                                // The refresh token itself was rejected (expired, revoked, or
+                                // reused): end the whole session. Wiping only the tokens used
+                                // to leave a cached user that silently fell back to the anon
+                                // key, so RLS hid everything ("user_not_found" on every launch).
+                                SessionExpiry.expire(appContext);
+                                return null;
+                            }
                             if (!refreshResponse.isSuccessful() || refreshResponse.body() == null) {
-                                session.saveTokens(null, null);
+                                // Auth server hiccup (5xx etc.): keep the session, try again later.
                                 return null;
                             }
                             AuthResponse auth = gson.fromJson(refreshResponse.body().string(), AuthResponse.class);
                             if (auth == null || !auth.isSuccess()) {
-                                session.saveTokens(null, null);
+                                SessionExpiry.expire(appContext);
                                 return null;
                             }
                             session.saveTokens(auth.accessToken, auth.refreshToken);

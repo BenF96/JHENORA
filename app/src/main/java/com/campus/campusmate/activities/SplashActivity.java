@@ -106,6 +106,8 @@ public class SplashActivity extends BaseActivity<ActivitySplashBinding> {
         if (session.isLoggedIn()) {
             routeByRole(session.getUserRole());
         } else {
+            // Heal devices stuck with a cached user but no tokens (see SessionExpiry).
+            if (session.hasStaleSession()) session.clearSession();
             startActivity(new Intent(this, WelcomeActivity.class));
             finish();
         }

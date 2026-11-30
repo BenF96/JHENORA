@@ -11,6 +11,7 @@ import com.campus.campusmate.base.BaseActivity;
 import com.campus.campusmate.databinding.ActivityLoginBinding;
 import com.campus.campusmate.utils.Constants;
 import com.campus.campusmate.utils.InputSanitizer;
+import com.campus.campusmate.utils.SessionExpiry;
 import com.campus.campusmate.utils.UiUtils;
 import com.campus.campusmate.utils.ValidationUtils;
 import com.campus.campusmate.viewmodels.AuthViewModel;
@@ -31,6 +32,10 @@ public class LoginActivity extends BaseActivity<ActivityLoginBinding> {
         setupPrefilledEmail();
         setupListeners();
         UiUtils.setupPasswordToggle(binding.btnTogglePassword, binding.etPassword);
+
+        if (getIntent().getBooleanExtra(SessionExpiry.EXTRA_SESSION_EXPIRED, false)) {
+            showSnackbar(getString(R.string.error_session_expired));
+        }
     }
 
     private void setupPrefilledEmail() {

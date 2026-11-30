@@ -28,6 +28,7 @@ import com.campus.campusmate.base.BaseFragment;
 import com.campus.campusmate.databinding.FragmentProfileBinding;
 import com.campus.campusmate.models.User;
 import com.campus.campusmate.utils.AvatarLoader;
+import com.campus.campusmate.utils.SessionExpiry;
 import com.campus.campusmate.utils.DepartmentLogos;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -208,7 +209,15 @@ public class ProfileFragment extends BaseFragment<FragmentProfileBinding> {
         });
         profileViewModel.errorMessage.observe(getViewLifecycleOwner(), event -> {
             String message = event != null ? event.getContentIfNotHandled() : null;
-            if (message != null) showSnackbar(message);
+            if (message == null) return;
+            if ("user_not_found".equals(message)) {
+                // With a valid token this means the profile row was deleted; sign out
+                // instead of showing the raw error code.
+                SessionExpiry.profileMissing(requireContext());
+                requireActivity().finish();
+            } else {
+                showSnackbar(message);
+            }
         });
         profileViewModel.successMessage.observe(getViewLifecycleOwner(), event -> {
             String message = event != null ? event.getContentIfNotHandled() : null;

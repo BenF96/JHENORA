@@ -1,6 +1,7 @@
 package com.campus.campusmate.activities;
 
 import android.animation.ObjectAnimator;
+import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -10,6 +11,7 @@ import android.view.WindowManager;
 import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
@@ -18,6 +20,7 @@ import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
+import com.campus.campusmate.R;
 import com.campus.campusmate.base.BaseActivity;
 import com.campus.campusmate.databinding.ActivityLiveDisplayBinding;
 import com.campus.campusmate.databinding.ItemLiveDisplayCardBinding;
@@ -26,7 +29,9 @@ import com.campus.campusmate.models.Event;
 import com.campus.campusmate.utils.Constants;
 import com.campus.campusmate.utils.DateUtils;
 import com.campus.campusmate.utils.DepartmentLogos;
+import com.campus.campusmate.viewmodels.AuthViewModel;
 import com.campus.campusmate.viewmodels.LiveDisplayViewModel;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -72,9 +77,45 @@ public class LiveDisplayActivity extends BaseActivity<ActivityLiveDisplayBinding
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         applyFullscreen();
 
+        binding.btnBack.setOnClickListener(v -> handleBack());
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                handleBack();
+            }
+        });
+
         startClock();
         startDataRefresh();
         startSlideShow();
+    }
+
+    /**
+     * Back from the header button or the system gesture. An admin previewing the display just
+     * returns to the dashboard. The dedicated live_display account has nothing behind this
+     * screen (login cleared the task), so backing out would only close the app and the splash
+     * would reopen the display. Instead, after a confirmation, it logs out to the login screen.
+     */
+    private void handleBack() {
+        if (!session.isLiveDisplay()) {
+            finish();
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.live_display_exit_title)
+                .setMessage(R.string.live_display_exit_msg)
+                .setNegativeButton(R.string.btn_cancel, (d, w) -> applyFullscreen())
+                .setPositiveButton(R.string.btn_logout, (d, w) -> logoutToLogin())
+                .setOnCancelListener(d -> applyFullscreen())
+                .show();
+    }
+
+    private void logoutToLogin() {
+        new ViewModelProvider(this).get(AuthViewModel.class).logout();
+        Intent intent = new Intent(this, LoginActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 
     @Override

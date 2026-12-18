@@ -11,6 +11,7 @@ import com.campus.campusmate.models.Event;
 import com.campus.campusmate.models.Organization;
 import com.campus.campusmate.models.PostView;
 import com.campus.campusmate.models.User;
+import com.campus.campusmate.models.UserActivity;
 
 import java.util.List;
 import java.util.Map;
@@ -88,6 +89,22 @@ public interface SupabaseApi {
             @Query("select") String select,
             @QueryMap Map<String, String> filters,
             @Header("Range") String range);
+
+    /** Activity log (admins only, RLS). Embed {@code users!inner(...)} to filter by person. */
+    @GET("rest/v1/user_activity")
+    Call<List<UserActivity>> getUserActivity(
+            @Query("select") String select,
+            @QueryMap Map<String, String> filters,
+            @Header("Range") String range);
+
+    /** Logs the caller's login/logout: body {@code {"p_action": "login"|"logout"}}. */
+    @POST("rest/v1/rpc/log_activity")
+    Call<Void> logActivity(@Body Map<String, Object> params);
+
+    /** {@link #logActivity} with an explicit token, for logging out after the session is cleared. */
+    @POST("rest/v1/rpc/log_activity")
+    Call<Void> logActivityAs(@Header("Authorization") String authorization,
+                             @Body Map<String, Object> params);
 
     // Users
     @GET("rest/v1/users")

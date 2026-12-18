@@ -1,5 +1,6 @@
 package com.campus.campusmate.activities;
 
+import com.campus.campusmate.services.LiveUpdates;
 import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -50,6 +51,9 @@ public class MyEventsActivity extends BaseActivity<ActivityMyEventsBinding> {
 
         String userId = session.getUserId();
         if (userId != null) viewModel.loadUserEvents(userId);
+        // Live: reload when this data changes anywhere (another device, an admin, etc).
+        LiveUpdates.observe(this, () -> { String uid = session.getUserId(); if (uid != null) viewModel.loadUserEvents(uid); },
+                LiveUpdates.TABLE_EVENTS);
     }
 
     @Override

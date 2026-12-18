@@ -1,5 +1,6 @@
 package com.campus.campusmate.activities;
 
+import com.campus.campusmate.services.LiveUpdates;
 import android.animation.ObjectAnimator;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
@@ -88,6 +89,9 @@ public class LiveDisplayActivity extends BaseActivity<ActivityLiveDisplayBinding
         startClock();
         startDataRefresh();
         startSlideShow();
+        // Live: reload when this data changes anywhere (another device, an admin, etc).
+        LiveUpdates.observe(this, () -> viewModel.loadData(),
+                LiveUpdates.TABLE_ANNOUNCEMENTS, LiveUpdates.TABLE_EVENTS);
     }
 
     /**

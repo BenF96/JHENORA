@@ -1,5 +1,6 @@
 package com.campus.campusmate.fragments;
 
+import com.campus.campusmate.services.LiveUpdates;
 import android.content.Intent;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -99,6 +100,9 @@ public class CalendarFragment extends BaseFragment<FragmentCalendarBinding> {
         // Load fresh data on open rather than relying on Home having populated
         // these (shared, activity-scoped) view models first.
         loadFreshData();
+        // Live: reload when this data changes anywhere (another device, an admin, etc).
+        LiveUpdates.observe(getViewLifecycleOwner(), () -> loadFreshData(),
+                LiveUpdates.TABLE_ANNOUNCEMENTS, LiveUpdates.TABLE_EVENTS);
     }
 
     private void loadFreshData() {

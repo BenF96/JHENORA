@@ -1,5 +1,6 @@
 package com.campus.campusmate.fragments.admin;
 
+import com.campus.campusmate.services.LiveUpdates;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -74,6 +75,9 @@ public class AdminUsersFragment extends Fragment {
         binding.fabAddStaff.setOnClickListener(v -> showAddStaffDialog());
 
         viewModel.loadAllUsers();
+        // Live: reload when this data changes anywhere (another device, an admin, etc).
+        LiveUpdates.observe(getViewLifecycleOwner(), () -> viewModel.loadAllUsers(),
+                LiveUpdates.TABLE_USERS);
     }
 
     @Override

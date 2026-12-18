@@ -79,9 +79,9 @@ Welcome (splash/intro/login/register) · Home (feed + quick access) · Announcem
 
 ## Content Forms
 
-**Announcement**: Title, Description, Location, Date & Time, Attachment, Priority, Department Scope, General Scope
+**Announcement**: Title, Description, Venue, Date & Time, Attachment, Priority, Department Scope, General Scope
 
-**Event**: Title, Description, Location, Poster, Start Date, End Date, Registration Link, Department Scope, General Scope
+**Event**: Title, Description, Venue, Poster, Start Date, End Date, Registration Link, Department Scope, General Scope
 
 ## Admin Dashboard Modules
 

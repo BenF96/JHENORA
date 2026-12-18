@@ -1,5 +1,6 @@
 package com.campus.campusmate.activities;
 
+import com.campus.campusmate.services.LiveUpdates;
 import android.content.Intent;
 import android.net.Uri;
 import android.view.LayoutInflater;
@@ -43,6 +44,9 @@ public class EventDetailActivity extends BaseActivity<ActivityEventDetailBinding
         binding.btnBack.setOnClickListener(v -> finish());
         viewModel.loadEvent(eventId);
         viewModel.recordView(eventId);
+        // Live: reload when this data changes anywhere (another device, an admin, etc).
+        LiveUpdates.observe(this, () -> viewModel.loadEvent(eventId),
+                LiveUpdates.TABLE_EVENTS, LiveUpdates.TABLE_POST_VIEWS);
     }
 
     @Override

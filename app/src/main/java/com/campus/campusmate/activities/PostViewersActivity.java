@@ -1,5 +1,6 @@
 package com.campus.campusmate.activities;
 
+import com.campus.campusmate.services.LiveUpdates;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
@@ -103,6 +104,9 @@ public class PostViewersActivity extends BaseActivity<ActivityPostViewersBinding
 
         updateTabChips(null);
         if (viewModel.report.getValue() == null) load();
+        // Live: reload when this data changes anywhere (another device, an admin, etc).
+        LiveUpdates.observe(this, () -> load(),
+                LiveUpdates.TABLE_POST_VIEWS);
     }
 
     @Override

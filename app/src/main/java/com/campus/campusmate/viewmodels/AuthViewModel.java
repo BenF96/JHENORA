@@ -8,6 +8,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.campus.campusmate.base.BaseViewModel;
 import com.campus.campusmate.models.User;
 import com.campus.campusmate.repositories.UserRepository;
+import com.campus.campusmate.services.LiveUpdates;
 import com.campus.campusmate.services.RealtimeService;
 import com.campus.campusmate.utils.SessionManager;
 
@@ -37,6 +38,7 @@ public class AuthViewModel extends BaseViewModel {
                 setLoading(false);
                 loginSuccess.postValue(true);
                 RealtimeService.start(getApplication());
+                LiveUpdates.restart();
             }
 
             @Override
@@ -83,6 +85,7 @@ public class AuthViewModel extends BaseViewModel {
     public void logout() {
         RealtimeService.stop(getApplication());
         userRepo.logout();
+        LiveUpdates.restart(); // signed out: closes the live connection
     }
 
     public boolean isLoggedIn() {

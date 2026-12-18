@@ -1,5 +1,6 @@
 package com.campus.campusmate.fragments;
 
+import com.campus.campusmate.services.LiveUpdates;
 import android.content.Intent;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -54,6 +55,9 @@ public class EventFragment extends BaseFragment<FragmentEventsBinding> {
         setupSwipeRefresh();
 
         viewModel.loadEventsFeed(session.getUserDepartment());
+        // Live: reload when this data changes anywhere (another device, an admin, etc).
+        LiveUpdates.observe(getViewLifecycleOwner(), () -> reloadFeed(),
+                LiveUpdates.TABLE_EVENTS);
     }
 
     private void reloadFeed() {

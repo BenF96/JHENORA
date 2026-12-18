@@ -8,6 +8,7 @@ import android.widget.Toast;
 
 import com.campus.campusmate.activities.LoginActivity;
 import com.campus.campusmate.activities.WelcomeActivity;
+import com.campus.campusmate.services.LiveUpdates;
 import com.campus.campusmate.services.RealtimeService;
 
 import timber.log.Timber;
@@ -72,5 +73,6 @@ public final class SessionExpiry {
     private static void end(Context app) {
         RealtimeService.stop(app);
         new SessionManager(app).clearSession();
+        LiveUpdates.restart();
     }
 }

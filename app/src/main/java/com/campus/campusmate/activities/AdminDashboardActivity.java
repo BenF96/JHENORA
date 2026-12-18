@@ -20,6 +20,7 @@ import com.campus.campusmate.base.BaseActivity;
 import com.campus.campusmate.databinding.ActivityAdminDashboardBinding;
 import com.campus.campusmate.fragments.ProfileFragment;
 import com.campus.campusmate.fragments.admin.AdminAnnouncementsFragment;
+import com.campus.campusmate.fragments.admin.AdminActivityFragment;
 import com.campus.campusmate.fragments.admin.AdminApprovalsFragment;
 import com.campus.campusmate.fragments.admin.AdminDepartmentsFragment;
 import com.campus.campusmate.fragments.admin.AdminEventsFragment;
@@ -40,7 +41,7 @@ public class AdminDashboardActivity extends BaseActivity<ActivityAdminDashboardB
     private Fragment activeFragment;
 
     private static final String[] TAB_TITLES = {
-            "Stats", "Approvals", "Users", "Orgs", "Bulletin", "Events", "Depts", "Display"
+            "Stats", "Approvals", "Users", "Orgs", "Bulletin", "Events", "Depts", "Display", "Activity"
     };
 
     @Override
@@ -254,6 +255,7 @@ public class AdminDashboardActivity extends BaseActivity<ActivityAdminDashboardB
                 case 5: return new AdminEventsFragment();
                 case 6: return new AdminDepartmentsFragment();
                 case 7: return new AdminLiveDisplayFragment();
+                case 8: return new AdminActivityFragment();
                 default: return new AdminStatisticsFragment();
             }
         }

@@ -1,5 +1,6 @@
 package com.campus.campusmate.fragments.admin;
 
+import com.campus.campusmate.services.LiveUpdates;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -60,6 +61,9 @@ public class AdminLiveDisplayFragment extends Fragment {
         // Defensive re-fetch, matching AdminOrganizationsFragment: guarantees the list is
         // loaded for this screen even if the activity-level initial load hasn't finished yet.
         viewModel.loadAllUsers();
+        // Live: reload when this data changes anywhere (another device, an admin, etc).
+        LiveUpdates.observe(getViewLifecycleOwner(), () -> viewModel.loadAllUsers(),
+                LiveUpdates.TABLE_USERS);
     }
 
     private void refreshList(List<User> accounts) {

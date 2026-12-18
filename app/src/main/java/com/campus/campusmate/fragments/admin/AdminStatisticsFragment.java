@@ -1,5 +1,6 @@
 package com.campus.campusmate.fragments.admin;
 
+import com.campus.campusmate.services.LiveUpdates;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -51,6 +52,9 @@ public class AdminStatisticsFragment extends Fragment {
 
         setupObservers();
         loadData();
+        // Live: reload when this data changes anywhere (another device, an admin, etc).
+        LiveUpdates.observe(getViewLifecycleOwner(), () -> loadData(),
+                LiveUpdates.TABLE_ANNOUNCEMENTS, LiveUpdates.TABLE_EVENTS, LiveUpdates.TABLE_USERS, LiveUpdates.TABLE_POST_VIEWS);
     }
 
     private void loadData() {

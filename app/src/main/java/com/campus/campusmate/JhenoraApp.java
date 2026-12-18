@@ -10,6 +10,7 @@ import androidx.work.WorkManager;
 
 import com.campus.campusmate.notifications.NotificationHelper;
 import com.campus.campusmate.repositories.RepositoryProvider;
+import com.campus.campusmate.services.LiveUpdates;
 import com.campus.campusmate.services.RealtimeService;
 import com.campus.campusmate.services.SyncWorker;
 import com.campus.campusmate.utils.SessionManager;
@@ -31,6 +32,8 @@ public class JhenoraApp extends Application {
         RepositoryProvider.getInstance().getDepartmentRepository().refreshLogoCache();
         NotificationHelper.createChannels(this);
         scheduleSync();
+        // Live screens: a Realtime connection held only while the app is in the foreground.
+        LiveUpdates.init(this);
 
         // Covers the process being restarted (app reopened, OS respawn) while the user is
         // still logged in — first login and logout are handled directly in AuthViewModel.

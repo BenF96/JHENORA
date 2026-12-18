@@ -1,5 +1,6 @@
 package com.campus.campusmate.fragments.admin;
 
+import com.campus.campusmate.services.LiveUpdates;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
@@ -66,6 +67,9 @@ public class AdminApprovalsFragment extends Fragment {
         setupObservers();
 
         loadData();
+        // Live: reload when this data changes anywhere (another device, an admin, etc).
+        LiveUpdates.observe(getViewLifecycleOwner(), () -> loadData(),
+                LiveUpdates.TABLE_ANNOUNCEMENTS, LiveUpdates.TABLE_EVENTS, LiveUpdates.TABLE_USERS);
     }
 
     private void loadData() {

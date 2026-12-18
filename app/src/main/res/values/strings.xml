@@ -97,8 +97,9 @@
     <string name="hint_what">Describe what this is about</string>
     <string name="hint_description">Write a description…</string>
     <string name="hint_when">Date and time</string>
-    <string name="hint_where">Venue or location</string>
-    <string name="hint_location">Location</string>
+    <string name="hint_where">Venue</string>
+    <string name="hint_location">Venue</string>
+    <string name="label_venue">Venue</string>
     <string name="hint_date_time">Date &amp; time</string>
     <string name="hint_additional_info">Any other relevant details</string>
     <string name="hint_registration_link">https://…</string>
@@ -262,7 +263,7 @@
     <string name="hint_announcement_title">Announcement title</string>
     <string name="hint_event_title">Event title</string>
     <string name="hint_event_description">Event description</string>
-    <string name="hint_event_location">Venue / Location</string>
+    <string name="hint_event_location">Venue</string>
     <string name="hint_start_date">Start date</string>
     <string name="hint_end_date">End date</string>
     <string name="hint_priority">Priority</string>
@@ -335,7 +336,7 @@
     <string name="cd_back">Back</string>
 
     <!-- Admin > Users > Add Staff -->
-    <string name="staff_fab">Add Staff</string>
+    <string name="staff_fab">Add User</string>
     <string name="staff_dialog_title">Add Staff / Officer</string>
     <string name="staff_dialog_subtitle">Creates an approved account. Share the email and password with them.</string>
     <string name="staff_hint_role">Role</string>
@@ -363,6 +364,22 @@
     <string name="staff_created_title">Staff Account Created</string>
     <string name="staff_created_message">Name: %1$s\nRole: %2$s\nAccess: %3$s\nEmail: %4$s\nPassword: %5$s\n\nSave these now. The password can\'t be shown again.</string>
     <string name="user_detail_access">Access: %1$s</string>
+
+    <!-- Admin Dashboard > Activity log -->
+    <string name="activity_title">Activity Log</string>
+    <string name="activity_card_subtitle">Logins and what students open</string>
+    <string name="activity_search_hint">Search by name or email</string>
+    <string name="activity_filter_students">Students</string>
+    <string name="activity_filter_everyone">Everyone</string>
+    <string name="activity_filter_all_actions">All activity</string>
+    <string name="activity_filter_logins">Logins</string>
+    <string name="activity_filter_views">Views</string>
+    <string name="activity_empty">No activity yet.</string>
+    <string name="activity_login">%1$s logged in</string>
+    <string name="activity_logout">%1$s logged out</string>
+    <string name="activity_view_announcement">%1$s viewed announcement \"%2$s\"</string>
+    <string name="activity_view_event">%1$s viewed event \"%2$s\"</string>
+    <string name="activity_deleted_post">a deleted post</string>
 
     <!-- Admin Viewers screen -->
     <string name="title_post_viewers">Viewers</string>

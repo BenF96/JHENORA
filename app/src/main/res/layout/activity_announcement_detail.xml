@@ -212,7 +212,7 @@
 
             </LinearLayout>
 
-            <!-- Location -->
+            <!-- Venue -->
             <LinearLayout
                 android:id="@+id/row_where"
                 android:layout_width="match_parent"
@@ -223,7 +223,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Location"
+                    android:text="@string/label_venue"
                     android:textColor="@color/m3_primary"
                     android:textSize="@dimen/text_xs"
                     android:textStyle="bold"

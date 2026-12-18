@@ -1,5 +1,6 @@
 package com.campus.campusmate.fragments.admin;
 
+import com.campus.campusmate.services.LiveUpdates;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
@@ -72,6 +73,9 @@ public class AdminEventsFragment extends Fragment {
         setupObservers();
 
         viewModel.loadAllEvents();
+        // Live: reload when this data changes anywhere (another device, an admin, etc).
+        LiveUpdates.observe(getViewLifecycleOwner(), () -> viewModel.loadAllEvents(),
+                LiveUpdates.TABLE_EVENTS, LiveUpdates.TABLE_POST_VIEWS);
     }
 
     @Override

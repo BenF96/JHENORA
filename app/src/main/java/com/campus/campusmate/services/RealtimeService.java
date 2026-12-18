@@ -57,6 +57,8 @@ public class RealtimeService extends Service {
     private WebSocket webSocket;
     private SessionManager session;
     private int reconnectAttempt = 0;
+    /** Token the channel was joined with; refreshed tokens are sent on the next heartbeat. */
+    private String joinedToken;
 
     public static void start(Context context) {
         try {
@@ -151,6 +153,7 @@ public class RealtimeService extends Service {
      * other authors' posts never even reach the device.
      */
     private void joinChannel(WebSocket ws, String userId) {
+        joinedToken = session.getAccessToken();
         String payload = "{"
                 + "\"topic\":\"realtime:public:post-status-" + userId + "\","
                 + "\"event\":\"phx_join\","
@@ -159,13 +162,24 @@ public class RealtimeService extends Service {
                 + "\",\"filter\":\"author_id=eq." + userId + "\"},"
                 + "{\"event\":\"UPDATE\",\"schema\":\"public\",\"table\":\"" + Constants.DB_EVENTS
                 + "\",\"filter\":\"author_id=eq." + userId + "\"}"
-                + "]}},"
+                + "]},"
+                // Realtime checks RLS with this token; without it (anon) the author's own
+                // rows are invisible and approval/rejection events never arrive.
+                + "\"access_token\":\"" + session.getAccessToken() + "\"},"
                 + "\"ref\":\"1\"}";
         ws.send(payload);
     }
 
     private void sendHeartbeatAndReschedule() {
         if (webSocket != null) {
+            String token = session.getAccessToken();
+            String userId = session.getUserId();
+            if (token != null && userId != null && !token.equals(joinedToken)) {
+                webSocket.send("{\"topic\":\"realtime:public:post-status-" + userId + "\","
+                        + "\"event\":\"access_token\",\"payload\":{\"access_token\":\"" + token + "\"},"
+                        + "\"ref\":\"tok\"}");
+                joinedToken = token;
+            }
             webSocket.send("{\"topic\":\"phoenix\",\"event\":\"heartbeat\",\"payload\":{},\"ref\":\"hb\"}");
         }
         handler.postDelayed(heartbeatRunnable, HEARTBEAT_INTERVAL_MS);

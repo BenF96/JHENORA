@@ -1,5 +1,6 @@
 package com.campus.campusmate.fragments.admin;
 
+import com.campus.campusmate.services.LiveUpdates;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -75,6 +76,9 @@ public class AdminOrganizationsFragment extends Fragment {
         // Defensive re-fetch: guarantees the student list is loaded for this screen
         // even if the activity-level initial load hasn't completed yet.
         viewModel.loadAllUsers();
+        // Live: reload when this data changes anywhere (another device, an admin, etc).
+        LiveUpdates.observe(getViewLifecycleOwner(), () -> { viewModel.loadOrganizations(); viewModel.loadAllUsers(); },
+                LiveUpdates.TABLE_USERS);
     }
 
     @Override

@@ -19,6 +19,7 @@ import com.campus.campusmate.api.dto.UpdatePasswordRequest;
 import com.campus.campusmate.api.dto.VerifyOtpRequest;
 import com.campus.campusmate.models.AuditLog;
 import com.campus.campusmate.models.User;
+import com.campus.campusmate.models.UserActivity;
 import com.campus.campusmate.utils.InputSanitizer;
 import com.campus.campusmate.utils.SessionManager;
 import com.campus.campusmate.utils.SupabaseManager;
@@ -206,8 +207,34 @@ public class UserRepository extends BaseRepository {
                 && !User.ROLE_LIVE_DISPLAY.equals(user.getRole())) {
             listener.onError("account_pending");
         } else {
+            logActivity(UserActivity.ACTION_LOGIN, null);
             listener.onSuccess(user);
         }
+    }
+
+    /**
+     * Adds a login/logout entry to the admin activity log (the server skips admin and Live
+     * Display accounts). Best effort: a missed entry must never block signing in or out.
+     *
+     * @param accessToken token to send it with, or null for the current session's
+     */
+    private void logActivity(String action, String accessToken) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("p_action", action);
+        Call<Void> call = accessToken != null
+                ? dataApi.logActivityAs("Bearer " + accessToken, params)
+                : dataApi.logActivity(params);
+        call.enqueue(new Callback<Void>() {
+            @Override
+            public void onResponse(Call<Void> c, Response<Void> response) {
+                if (!response.isSuccessful()) Timber.w("Activity log (%s) failed: %d", action, response.code());
+            }
+
+            @Override
+            public void onFailure(Call<Void> c, Throwable t) {
+                Timber.w("Activity log (%s) failed: %s", action, t.getMessage());
+            }
+        });
     }
 
     // --- Forgot Password (Email OTP) ---
@@ -288,10 +315,13 @@ public class UserRepository extends BaseRepository {
     public void logout() {
         String userId = session.getUserId();
         String userEmail = session.getUserEmail();
+        String accessToken = session.getAccessToken();
         if (userId != null) {
             logAudit(userId, userEmail, AuditLog.ACTION_LOGOUT,
                     AuditLog.TARGET_USER, userId, "User logged out");
         }
+        // Sent with the outgoing session's own token, since it's cleared right below.
+        if (accessToken != null) logActivity(UserActivity.ACTION_LOGOUT, accessToken);
         session.clearSession();
     }
 

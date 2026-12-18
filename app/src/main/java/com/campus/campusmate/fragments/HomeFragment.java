@@ -1,5 +1,6 @@
 package com.campus.campusmate.fragments;
 
+import com.campus.campusmate.services.LiveUpdates;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -60,6 +61,9 @@ public class HomeFragment extends BaseFragment<FragmentHomeBinding> {
         setupRecyclerViews();
         setupQuickActions();
         loadData();
+        // Live: reload when this data changes anywhere (another device, an admin, etc).
+        LiveUpdates.observe(getViewLifecycleOwner(), () -> loadData(),
+                LiveUpdates.TABLE_ANNOUNCEMENTS, LiveUpdates.TABLE_EVENTS);
     }
 
     private void setupRecyclerViews() {

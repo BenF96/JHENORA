@@ -82,7 +82,10 @@ public class SupabaseManager {
                     Request.Builder builder = chain.request().newBuilder()
                             .addHeader("apikey", Constants.SUPABASE_ANON_KEY)
                             .addHeader("Content-Type", "application/json");
-                    if (token != null) {
+                    if (chain.request().header("Authorization") != null) {
+                        // The call carries its own token (e.g. the logout activity entry,
+                        // sent with the session that is being cleared): keep it.
+                    } else if (token != null) {
                         builder.addHeader("Authorization", "Bearer " + token);
                     } else {
                         builder.addHeader("Authorization", "Bearer " + Constants.SUPABASE_ANON_KEY);

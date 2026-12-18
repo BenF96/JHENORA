@@ -332,4 +332,9 @@
     <string name="live_display_exit_title">Exit Live Display</string>
     <string name="live_display_exit_msg">Stop the signage and log out of this display account?</string>
     <string name="cd_back">Back</string>
+
+    <plurals name="post_views">
+        <item quantity="one">%d view</item>
+        <item quantity="other">%d views</item>
+    </plurals>
 </resources>

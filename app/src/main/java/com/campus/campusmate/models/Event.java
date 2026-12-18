@@ -26,6 +26,9 @@ public class Event {
     private String authorId;
     private String authorName;
     private String authorRole;
+    /** Distinct people (other than the author) who opened this post; computed by the server. */
+    @com.campus.campusmate.api.ServerComputed
+    private long viewCount;
     private String department;
     private String visibility;
     private String status;
@@ -85,6 +88,9 @@ public class Event {
     public void setAuthorName(String authorName) { this.authorName = authorName; }
     public String getAuthorRole() { return authorRole; }
     public void setAuthorRole(String authorRole) { this.authorRole = authorRole; }
+
+    public long getViewCount() { return viewCount; }
+    public void setViewCount(long viewCount) { this.viewCount = viewCount; }
 
     /**
      * True when this post was written by a faculty member. Faculty posts are for faculty only:

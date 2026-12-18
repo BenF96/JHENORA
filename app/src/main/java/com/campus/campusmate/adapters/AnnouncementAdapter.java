@@ -95,6 +95,7 @@ public class AnnouncementAdapter extends RecyclerView.Adapter<AnnouncementAdapte
         private final TextView tvAuthor;
         private final TextView tvDate;
         private final TextView tvDept;
+        private final TextView tvViews;
         private final TextView tvPriority;
         private final TextView tvStatus;
         private final TextView tvPreview;
@@ -108,6 +109,7 @@ public class AnnouncementAdapter extends RecyclerView.Adapter<AnnouncementAdapte
             tvAuthor = itemView.findViewById(R.id.tv_author);
             tvDate = itemView.findViewById(R.id.tv_date);
             tvDept = itemView.findViewById(R.id.tv_dept);
+            tvViews = itemView.findViewById(R.id.tv_views);
             tvPriority = itemView.findViewById(R.id.tv_priority);
             tvStatus = itemView.findViewById(R.id.tv_status);
             tvPreview = itemView.findViewById(R.id.tv_preview);
@@ -120,6 +122,14 @@ public class AnnouncementAdapter extends RecyclerView.Adapter<AnnouncementAdapte
             tvAuthor.setText(a.getAuthorName() != null ? a.getAuthorName() : "");
             tvDate.setText(DateUtils.getRelativeTime(a.getCreatedAt()));
             tvPreview.setText(a.getWhat() != null ? a.getWhat() : "");
+
+            if (tvViews != null) {
+                long views = a.getViewCount();
+                tvViews.setText(String.valueOf(views));
+                tvViews.setContentDescription(context.getResources().getQuantityString(
+                        R.plurals.post_views, (int) Math.min(views, Integer.MAX_VALUE),
+                        (int) Math.min(views, Integer.MAX_VALUE)));
+            }
 
             // Department tag
             if (tvDept != null) {

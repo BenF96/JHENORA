@@ -41,12 +41,17 @@ public class EventDetailActivity extends BaseActivity<ActivityEventDetailBinding
 
         binding.btnBack.setOnClickListener(v -> finish());
         viewModel.loadEvent(eventId);
+        viewModel.recordView(eventId);
     }
 
     @Override
     protected void setupObservers() {
         viewModel.isLoading.observe(this, loading ->
                 binding.progressBar.setVisibility(loading ? View.VISIBLE : View.GONE));
+
+        viewModel.viewCount.observe(this, count -> {
+            if (count != null) showViewCount(count);
+        });
 
         viewModel.loadedEvent.observe(this, e -> {
             if (e != null) bindData(e);
@@ -70,6 +75,9 @@ public class EventDetailActivity extends BaseActivity<ActivityEventDetailBinding
         binding.tvTitle.setText(e.getTitle());
         binding.tvAuthor.setText(e.getAuthorName() != null ? e.getAuthorName() : "");
         binding.tvDate.setText(DateUtils.formatDateTime(e.getCreatedAt()));
+        // The count from recordView() is fresher (it includes this view) once it's in.
+        Long recorded = viewModel.viewCount.getValue();
+        showViewCount(recorded != null ? Math.max(recorded, e.getViewCount()) : e.getViewCount());
 
         boolean isGeneral = Event.VISIBILITY_GENERAL.equals(e.getVisibility());
         String dept = isGeneral ? getString(R.string.label_general) : e.getDepartment();
@@ -141,5 +149,10 @@ public class EventDetailActivity extends BaseActivity<ActivityEventDetailBinding
             View row = (View) tv.getParent();
             if (row != null) row.setVisibility(View.GONE);
         }
+    }
+
+    private void showViewCount(long count) {
+        int n = (int) Math.min(count, Integer.MAX_VALUE);
+        binding.tvViews.setText(getResources().getQuantityString(R.plurals.post_views, n, n));
     }
 }

@@ -27,6 +27,8 @@ public class AnnouncementViewModel extends BaseViewModel {
     /** Complete approved-and-visible set for the Quick Stats count (see {@link #loadApprovedAnnouncementsFull}). */
     public final MutableLiveData<List<Announcement>> approvedAnnouncementsFull = new MutableLiveData<>(new ArrayList<>());
     public final MutableLiveData<Announcement> loadedAnnouncement = new MutableLiveData<>();
+    /** Latest view count from {@link #recordView}; unset until the server answers. */
+    public final MutableLiveData<Long> viewCount = new MutableLiveData<>();
     public final MutableLiveData<com.campus.campusmate.utils.Event<String>> successMessage = new MutableLiveData<>();
 
     /** Whether a next-page fetch for {@link #announcements} is in flight (feed footer spinner). */
@@ -47,6 +49,11 @@ public class AnnouncementViewModel extends BaseViewModel {
         super(application);
         repo = AnnouncementRepository.getInstance();
         repo.init(application);
+    }
+
+    /** Counts the signed-in user's view of announcement {@code id}; posts the new total to {@link #viewCount}. */
+    public void recordView(String id) {
+        repo.recordView(id, viewCount::postValue);
     }
 
     /** Loads a single announcement by id; result is posted to {@link #loadedAnnouncement}. */

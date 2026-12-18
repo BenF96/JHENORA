@@ -120,6 +120,20 @@
                     android:textColor="@color/text_hint"
                     android:textSize="@dimen/text_sm" />
 
+                <TextView
+                    android:id="@+id/tv_views"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/spacing_sm"
+                    android:drawableStart="@drawable/ic_eye_small"
+                    android:drawablePadding="4dp"
+                    android:drawableTint="@color/text_hint"
+                    android:gravity="center_vertical"
+                    android:maxLines="1"
+                    android:text="0"
+                    android:textColor="@color/text_hint"
+                    android:textSize="@dimen/text_sm" />
+
             </LinearLayout>
 
             <!-- Event date display -->

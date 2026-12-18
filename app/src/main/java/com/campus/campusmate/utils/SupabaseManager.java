@@ -1,5 +1,6 @@
 package com.campus.campusmate.utils;
 
+import com.campus.campusmate.api.ServerComputed;
 import android.content.Context;
 
 import com.campus.campusmate.BuildConfig;
@@ -8,6 +9,8 @@ import com.campus.campusmate.api.SupabaseAuthApi;
 import com.campus.campusmate.api.dto.AuthResponse;
 import com.google.gson.FieldNamingPolicy;
 import com.google.gson.Gson;
+import com.google.gson.ExclusionStrategy;
+import com.google.gson.FieldAttributes;
 import com.google.gson.GsonBuilder;
 
 import java.io.IOException;
@@ -53,6 +56,18 @@ public class SupabaseManager {
 
         Gson gson = new GsonBuilder()
                 .setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)
+                // Server-computed fields (e.g. view_count) are read, never written.
+                .addSerializationExclusionStrategy(new ExclusionStrategy() {
+                    @Override
+                    public boolean shouldSkipField(FieldAttributes f) {
+                        return f.getAnnotation(ServerComputed.class) != null;
+                    }
+
+                    @Override
+                    public boolean shouldSkipClass(Class<?> clazz) {
+                        return false;
+                    }
+                })
                 .create();
 
         // Bare client (no auth interceptor/authenticator of its own) used only to

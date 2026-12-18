@@ -20,13 +20,18 @@ import retrofit2.http.GET;
 import retrofit2.http.Header;
 import retrofit2.http.PATCH;
 import retrofit2.http.POST;
+import retrofit2.http.Query;
 import retrofit2.http.QueryMap;
 
 public interface SupabaseApi {
 
+    /** Post columns plus the server-computed {@code view_count} (see add_post_views.sql). */
+    String SELECT_POSTS_WITH_VIEWS = "*,view_count";
+
     // Announcements
     @GET("rest/v1/announcements")
     Call<List<Announcement>> getAnnouncements(
+            @Query("select") String select,
             @QueryMap Map<String, String> filters,
             @Header("Range") String range);
 
@@ -47,6 +52,7 @@ public interface SupabaseApi {
     // Events
     @GET("rest/v1/events")
     Call<List<Event>> getEvents(
+            @Query("select") String select,
             @QueryMap Map<String, String> filters,
             @Header("Range") String range);
 
@@ -63,6 +69,13 @@ public interface SupabaseApi {
 
     @DELETE("rest/v1/events")
     Call<Void> deleteEvent(@QueryMap Map<String, String> filters);
+
+    /**
+     * Records that the signed-in user viewed a post and returns its view count, or null when
+     * the post isn't approved or visible to them. {@code post_type}: "announcement" / "event".
+     */
+    @POST("rest/v1/rpc/record_post_view")
+    Call<Long> recordPostView(@Body Map<String, Object> params);
 
     // Users
     @GET("rest/v1/users")

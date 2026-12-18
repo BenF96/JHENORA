@@ -30,6 +30,8 @@ public class EventViewModel extends BaseViewModel {
     public final MutableLiveData<List<Event>> pendingEvents = new MutableLiveData<>(new ArrayList<>());
     public final MutableLiveData<List<Event>> userEvents = new MutableLiveData<>(new ArrayList<>());
     public final MutableLiveData<Event> loadedEvent = new MutableLiveData<>();
+    /** Latest view count from {@link #recordView}; unset until the server answers. */
+    public final MutableLiveData<Long> viewCount = new MutableLiveData<>();
     public final MutableLiveData<com.campus.campusmate.utils.Event<String>> successMessage = new MutableLiveData<>();
 
     /** Infinite-scroll feed backing the Events tab list; see {@link #loadEventsFeed}. */
@@ -51,6 +53,11 @@ public class EventViewModel extends BaseViewModel {
         super(application);
         repo = EventRepository.getInstance();
         repo.init(application);
+    }
+
+    /** Counts the signed-in user's view of event {@code id}; posts the new total to {@link #viewCount}. */
+    public void recordView(String id) {
+        repo.recordView(id, viewCount::postValue);
     }
 
     /** Loads a single event by id; result is posted to {@link #loadedEvent}. */

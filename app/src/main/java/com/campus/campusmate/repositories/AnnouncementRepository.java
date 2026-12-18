@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.lifecycle.MutableLiveData;
 
 import com.campus.campusmate.models.Announcement;
+import com.campus.campusmate.api.SupabaseApi;
 import com.campus.campusmate.models.AuditLog;
 import com.campus.campusmate.models.FeedFilter;
 import com.campus.campusmate.utils.Constants;
@@ -156,7 +157,7 @@ public class AnnouncementRepository extends BaseRepository {
     public void observeApprovedAnnouncements(String userDept, MutableLiveData<List<Announcement>> liveData) {
         Map<String, String> filter = approvedAnnouncementsFilter(userDept);
         fetchAllPages(
-                (range, callback) -> enqueue(dataApi.getAnnouncements(filter, range), callback),
+                (range, callback) -> enqueue(dataApi.getAnnouncements(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),
                 cachingResult(liveData, userDept, false));
     }
 
@@ -169,7 +170,7 @@ public class AnnouncementRepository extends BaseRepository {
     public void observeAllApprovedAnnouncements(MutableLiveData<List<Announcement>> liveData) {
         Map<String, String> filter = allApprovedAnnouncementsFilter();
         fetchAllPages(
-                (range, callback) -> enqueue(dataApi.getAnnouncements(filter, range), callback),
+                (range, callback) -> enqueue(dataApi.getAnnouncements(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),
                 cachingResult(liveData, null, true));
     }
 
@@ -204,7 +205,7 @@ public class AnnouncementRepository extends BaseRepository {
     public void syncOfflineCacheNow(String userDept, boolean everyDepartment) throws IOException {
         Map<String, String> filter = everyDepartment
                 ? allApprovedAnnouncementsFilter() : approvedAnnouncementsFilter(userDept);
-        cache.replaceAnnouncementsNow(fetchAllPagesNow(range -> dataApi.getAnnouncements(filter, range)));
+        cache.replaceAnnouncementsNow(fetchAllPagesNow(range -> dataApi.getAnnouncements(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range)));
     }
 
     private Map<String, String> allApprovedAnnouncementsFilter() {
@@ -233,7 +234,7 @@ public class AnnouncementRepository extends BaseRepository {
         filter.put("order", FeedFilter.SORT_OLDEST.equals(feed.sort)
                 ? "created_at.asc,id.asc" : "created_at.desc,id.desc");
         String range = offset + "-" + (offset + limit - 1);
-        enqueue(dataApi.getAnnouncements(filter, range), new OnResult<List<Announcement>>() {
+        enqueue(dataApi.getAnnouncements(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), new OnResult<List<Announcement>>() {
             @Override
             public void onSuccess(List<Announcement> body) {
                 cache.saveAnnouncements(body);
@@ -276,7 +277,7 @@ public class AnnouncementRepository extends BaseRepository {
         filter.put("status", "eq." + Announcement.STATUS_PENDING);
         filter.put("order", "created_at.asc");
         fetchAllPages(
-                (range, callback) -> enqueue(dataApi.getAnnouncements(filter, range), callback),
+                (range, callback) -> enqueue(dataApi.getAnnouncements(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),
                 new OnResult<List<Announcement>>() {
                     @Override
                     public void onSuccess(List<Announcement> body) {
@@ -295,7 +296,7 @@ public class AnnouncementRepository extends BaseRepository {
         filter.put("author_id", "eq." + userId);
         filter.put("order", "created_at.desc");
         fetchAllPages(
-                (range, callback) -> enqueue(dataApi.getAnnouncements(filter, range), callback),
+                (range, callback) -> enqueue(dataApi.getAnnouncements(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),
                 new OnResult<List<Announcement>>() {
                     @Override
                     public void onSuccess(List<Announcement> body) {
@@ -313,7 +314,7 @@ public class AnnouncementRepository extends BaseRepository {
         Map<String, String> filter = new HashMap<>();
         filter.put("order", "created_at.desc");
         fetchAllPages(
-                (range, callback) -> enqueue(dataApi.getAnnouncements(filter, range), callback),
+                (range, callback) -> enqueue(dataApi.getAnnouncements(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),
                 new OnResult<List<Announcement>>() {
                     @Override
                     public void onSuccess(List<Announcement> body) {
@@ -330,7 +331,7 @@ public class AnnouncementRepository extends BaseRepository {
     public void fetchAnnouncementById(String id, OnAnnouncementFetchedListener listener) {
         Map<String, String> filter = new HashMap<>();
         filter.put("id", "eq." + id);
-        enqueue(dataApi.getAnnouncements(filter, null), new OnResult<List<Announcement>>() {
+        enqueue(dataApi.getAnnouncements(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, null), new OnResult<List<Announcement>>() {
             @Override
             public void onSuccess(List<Announcement> body) {
                 if (body != null && !body.isEmpty()) {
@@ -389,5 +390,31 @@ public class AnnouncementRepository extends BaseRepository {
     public interface OnAnnouncementFetchedListener {
         void onFetched(Announcement announcement);
         void onError(String message);
+    }
+
+    /**
+     * Records that the signed-in user opened announcement {@code id} (each person counts once; the
+     * author doesn't count) and delivers its current view count. Failures are only logged:
+     * a missed view must never get in the way of reading the post.
+     */
+    public void recordView(String id, OnViewCountListener listener) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("p_post_type", "announcement");
+        params.put("p_post_id", id);
+        enqueue(dataApi.recordPostView(params), new OnResult<Long>() {
+            @Override
+            public void onSuccess(Long count) {
+                if (count != null) listener.onViewCount(count);
+            }
+
+            @Override
+            public void onError(String message) {
+                timber.log.Timber.w("Recording announcement view failed: %s", message);
+            }
+        });
+    }
+
+    public interface OnViewCountListener {
+        void onViewCount(long count);
     }
 }

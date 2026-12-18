@@ -4,6 +4,7 @@ import android.content.Context;
 
 import androidx.lifecycle.MutableLiveData;
 
+import com.campus.campusmate.api.SupabaseApi;
 import com.campus.campusmate.models.AuditLog;
 import com.campus.campusmate.models.Event;
 import com.campus.campusmate.models.FeedFilter;
@@ -150,7 +151,7 @@ public class EventRepository extends BaseRepository {
     public void observeApprovedEvents(String userDept, MutableLiveData<List<Event>> liveData) {
         Map<String, String> filter = approvedEventsFilter(userDept);
         fetchAllPages(
-                (range, callback) -> enqueue(dataApi.getEvents(filter, range), callback),
+                (range, callback) -> enqueue(dataApi.getEvents(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),
                 cachingResult(liveData, userDept, false));
     }
 
@@ -163,7 +164,7 @@ public class EventRepository extends BaseRepository {
     public void observeAllApprovedEvents(MutableLiveData<List<Event>> liveData) {
         Map<String, String> filter = allApprovedEventsFilter();
         fetchAllPages(
-                (range, callback) -> enqueue(dataApi.getEvents(filter, range), callback),
+                (range, callback) -> enqueue(dataApi.getEvents(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),
                 cachingResult(liveData, null, true));
     }
 
@@ -198,7 +199,7 @@ public class EventRepository extends BaseRepository {
     public void syncOfflineCacheNow(String userDept, boolean everyDepartment) throws IOException {
         Map<String, String> filter = everyDepartment
                 ? allApprovedEventsFilter() : approvedEventsFilter(userDept);
-        cache.replaceEventsNow(fetchAllPagesNow(range -> dataApi.getEvents(filter, range)));
+        cache.replaceEventsNow(fetchAllPagesNow(range -> dataApi.getEvents(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range)));
     }
 
     private Map<String, String> allApprovedEventsFilter() {
@@ -237,7 +238,7 @@ public class EventRepository extends BaseRepository {
         applyFeedFilter(filter, feed, timeframe, "title", "what", "where_info", "author_name");
         filter.put("order", order);
         String range = offset + "-" + (offset + limit - 1);
-        enqueue(dataApi.getEvents(filter, range), new OnResult<List<Event>>() {
+        enqueue(dataApi.getEvents(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), new OnResult<List<Event>>() {
             @Override
             public void onSuccess(List<Event> body) {
                 cache.saveEvents(body);
@@ -280,7 +281,7 @@ public class EventRepository extends BaseRepository {
         filter.put("status", "eq." + Event.STATUS_PENDING);
         filter.put("order", "created_at.asc");
         fetchAllPages(
-                (range, callback) -> enqueue(dataApi.getEvents(filter, range), callback),
+                (range, callback) -> enqueue(dataApi.getEvents(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),
                 new OnResult<List<Event>>() {
                     @Override
                     public void onSuccess(List<Event> body) {
@@ -299,7 +300,7 @@ public class EventRepository extends BaseRepository {
         filter.put("author_id", "eq." + userId);
         filter.put("order", "created_at.desc");
         fetchAllPages(
-                (range, callback) -> enqueue(dataApi.getEvents(filter, range), callback),
+                (range, callback) -> enqueue(dataApi.getEvents(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),
                 new OnResult<List<Event>>() {
                     @Override
                     public void onSuccess(List<Event> body) {
@@ -316,7 +317,7 @@ public class EventRepository extends BaseRepository {
     public void fetchEventById(String id, OnEventFetchedListener listener) {
         Map<String, String> filter = new HashMap<>();
         filter.put("id", "eq." + id);
-        enqueue(dataApi.getEvents(filter, null), new OnResult<List<Event>>() {
+        enqueue(dataApi.getEvents(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, null), new OnResult<List<Event>>() {
             @Override
             public void onSuccess(List<Event> body) {
                 if (body != null && !body.isEmpty()) {
@@ -345,7 +346,7 @@ public class EventRepository extends BaseRepository {
         Map<String, String> filter = new HashMap<>();
         filter.put("order", "created_at.desc");
         fetchAllPages(
-                (range, callback) -> enqueue(dataApi.getEvents(filter, range), callback),
+                (range, callback) -> enqueue(dataApi.getEvents(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),
                 new OnResult<List<Event>>() {
                     @Override
                     public void onSuccess(List<Event> body) {
@@ -391,5 +392,31 @@ public class EventRepository extends BaseRepository {
     public interface OnEventFetchedListener {
         void onFetched(Event event);
         void onError(String message);
+    }
+
+    /**
+     * Records that the signed-in user opened event {@code id} (each person counts once; the
+     * author doesn't count) and delivers its current view count. Failures are only logged:
+     * a missed view must never get in the way of reading the post.
+     */
+    public void recordView(String id, OnViewCountListener listener) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("p_post_type", "event");
+        params.put("p_post_id", id);
+        enqueue(dataApi.recordPostView(params), new OnResult<Long>() {
+            @Override
+            public void onSuccess(Long count) {
+                if (count != null) listener.onViewCount(count);
+            }
+
+            @Override
+            public void onError(String message) {
+                timber.log.Timber.w("Recording event view failed: %s", message);
+            }
+        });
+    }
+
+    public interface OnViewCountListener {
+        void onViewCount(long count);
     }
 }

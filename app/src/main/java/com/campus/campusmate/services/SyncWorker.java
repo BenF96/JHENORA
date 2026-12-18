@@ -92,7 +92,7 @@ public class SyncWorker extends Worker {
         filter.put("order", "created_at.desc");
 
         Response<List<Announcement>> response = SupabaseManager.getInstance(context)
-                .dataApi().getAnnouncements(filter, "0-19").execute();
+                .dataApi().getAnnouncements("*", filter, "0-19").execute();
         if (!response.isSuccessful() || response.body() == null) return;
 
         long lastSeen = prefs.getLong(KEY_LAST_ANNOUNCEMENT, 0);
@@ -128,7 +128,7 @@ public class SyncWorker extends Worker {
         filter.put("order", "created_at.desc");
 
         Response<List<Event>> response = SupabaseManager.getInstance(context)
-                .dataApi().getEvents(filter, "0-19").execute();
+                .dataApi().getEvents("*", filter, "0-19").execute();
         if (!response.isSuccessful() || response.body() == null) return;
 
         long lastSeen = prefs.getLong(KEY_LAST_EVENT, 0);
@@ -169,7 +169,7 @@ public class SyncWorker extends Worker {
         }
 
         Response<List<Announcement>> aResponse = SupabaseManager.getInstance(context)
-                .dataApi().getAnnouncements(aFilter, null).execute();
+                .dataApi().getAnnouncements("*", aFilter, null).execute();
 
         if (!firstRun && aResponse.isSuccessful() && aResponse.body() != null) {
             for (Announcement a : aResponse.body()) {
@@ -191,7 +191,7 @@ public class SyncWorker extends Worker {
         }
 
         Response<List<Event>> eResponse = SupabaseManager.getInstance(context)
-                .dataApi().getEvents(eFilter, null).execute();
+                .dataApi().getEvents("*", eFilter, null).execute();
 
         if (!firstRun && eResponse.isSuccessful() && eResponse.body() != null) {
             for (Event e : eResponse.body()) {
@@ -212,12 +212,12 @@ public class SyncWorker extends Worker {
         Map<String, String> announcementFilter = new HashMap<>();
         announcementFilter.put("status", "eq." + Announcement.STATUS_PENDING);
         Response<List<Announcement>> aResponse = SupabaseManager.getInstance(context)
-                .dataApi().getAnnouncements(announcementFilter, null).execute();
+                .dataApi().getAnnouncements("*", announcementFilter, null).execute();
 
         Map<String, String> eventFilter = new HashMap<>();
         eventFilter.put("status", "eq." + Event.STATUS_PENDING);
         Response<List<Event>> eResponse = SupabaseManager.getInstance(context)
-                .dataApi().getEvents(eventFilter, null).execute();
+                .dataApi().getEvents("*", eventFilter, null).execute();
 
         int pendingCount = 0;
         if (aResponse.isSuccessful() && aResponse.body() != null) pendingCount += aResponse.body().size();

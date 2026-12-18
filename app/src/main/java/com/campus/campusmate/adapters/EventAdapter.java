@@ -92,6 +92,7 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.ViewHolder> 
         private final TextView tvWhere;
         private final TextView tvAuthor;
         private final TextView tvDept;
+        private final TextView tvViews;
         private final TextView tvStatus;
         private final View statusDot;
         private final ImageView ivThumbnail;
@@ -105,6 +106,7 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.ViewHolder> 
             tvWhere = itemView.findViewById(R.id.tv_where);
             tvAuthor = itemView.findViewById(R.id.tv_author);
             tvDept = itemView.findViewById(R.id.tv_dept);
+            tvViews = itemView.findViewById(R.id.tv_views);
             tvStatus = itemView.findViewById(R.id.tv_status);
             statusDot = itemView.findViewById(R.id.status_dot);
             ivThumbnail = itemView.findViewById(R.id.iv_thumbnail);
@@ -122,6 +124,14 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.ViewHolder> 
 
             if (tvWhere != null) tvWhere.setText(e.getWhere() != null ? e.getWhere() : "");
             if (tvAuthor != null) tvAuthor.setText(e.getAuthorName() != null ? e.getAuthorName() : "");
+
+            if (tvViews != null) {
+                long views = e.getViewCount();
+                tvViews.setText(String.valueOf(views));
+                tvViews.setContentDescription(context.getResources().getQuantityString(
+                        R.plurals.post_views, (int) Math.min(views, Integer.MAX_VALUE),
+                        (int) Math.min(views, Integer.MAX_VALUE)));
+            }
 
             if (tvDept != null) {
                 boolean isGeneral = Event.VISIBILITY_GENERAL.equals(e.getVisibility());

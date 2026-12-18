@@ -337,7 +337,7 @@
 
     <!-- Admin > Users > Add Staff -->
     <string name="staff_fab">Add User</string>
-    <string name="staff_dialog_title">Add Staff / Officer</string>
+    <string name="staff_dialog_title">Add User</string>
     <string name="staff_dialog_subtitle">Creates an approved account. Share the email and password with them.</string>
     <string name="staff_hint_role">Role</string>
     <string name="staff_helper_role">e.g. Registrar, Guidance Counselor, SSC President</string>

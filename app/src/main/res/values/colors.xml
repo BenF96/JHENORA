@@ -67,6 +67,9 @@
     <color name="cal_pastel_yellow">#F7EDD3</color>
     <color name="cal_on_pastel">#22252B</color>
     <color name="cal_on_pastel_variant">#5B5E66</color>
+    <!-- Month dropdown marker dots -->
+    <color name="cal_dot_event">#0057D9</color>
+    <color name="cal_dot_announcement">#F0553B</color>
     <color name="cal_badge_bg">#F0553B</color>
     <color name="cal_badge_text">#FFFFFF</color>
     <color name="cal_avatar_bg">#CCFFFFFF</color>

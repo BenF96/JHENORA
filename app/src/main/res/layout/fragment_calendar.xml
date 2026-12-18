@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/calendar_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/m3_surface_container_low"
@@ -15,15 +16,168 @@
         android:paddingTop="48dp"
         android:paddingBottom="@dimen/spacing_sm">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- Title row: "Calendar" + tappable month name that opens the month dropdown,
+             like Google Calendar's toolbar -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/spacing_base"
-            android:fontFamily="@font/google_sans"
-            android:text="@string/title_calendar"
-            android:textColor="@color/m3_on_surface"
-            android:textSize="@dimen/text_3xl"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/spacing_base">
+
+            <LinearLayout
+                android:id="@+id/btn_month_toggle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:contentDescription="@string/calendar_toggle_month"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_month_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/google_sans"
+                    android:text="@string/title_calendar"
+                    android:textColor="@color/m3_on_surface"
+                    android:textSize="@dimen/text_3xl"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/iv_month_arrow"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="2dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_expand_more"
+                    app:tint="@color/m3_on_surface" />
+
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btn_today"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:contentDescription="@string/calendar_go_to_today"
+                android:fontFamily="@font/google_sans"
+                android:paddingHorizontal="@dimen/spacing_sm"
+                android:paddingVertical="6dp"
+                android:text="@string/calendar_today"
+                android:textColor="@color/m3_primary"
+                android:textSize="@dimen/text_base"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Month dropdown (hidden until the month name is tapped) -->
+        <LinearLayout
+            android:id="@+id/layout_month_picker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/spacing_sm"
+            android:paddingTop="@dimen/spacing_sm"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/btn_prev_month"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/calendar_prev_month"
+                    android:src="@drawable/ic_chevron_left"
+                    app:tint="@color/m3_on_surface_variant" />
+
+                <TextView
+                    android:id="@+id/tv_picker_month"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/google_sans"
+                    android:gravity="center"
+                    android:textColor="@color/m3_on_surface"
+                    android:textSize="@dimen/text_base"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/btn_next_month"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/calendar_next_month"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/m3_on_surface_variant" />
+
+            </LinearLayout>
+
+            <!-- Weekday initials; filled in code so they follow the locale's first day -->
+            <LinearLayout
+                android:id="@+id/layout_weekdays"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_month"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never" />
+
+            <!-- Legend -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="@dimen/spacing_sm"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:background="@drawable/bg_cal_dot"
+                    android:backgroundTint="@color/cal_dot_event" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginEnd="@dimen/spacing_base"
+                    android:text="@string/calendar_legend_event"
+                    android:textColor="@color/m3_on_surface_variant"
+                    android:textSize="@dimen/text_xs" />
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:background="@drawable/bg_cal_dot"
+                    android:backgroundTint="@color/cal_dot_announcement" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="@string/calendar_legend_announcement"
+                    android:textColor="@color/m3_on_surface_variant"
+                    android:textSize="@dimen/text_xs" />
+
+            </LinearLayout>
+
+        </LinearLayout>
 
         <!-- Rolling date strip: Today, Tomorrow, then upcoming dates -->
         <androidx.recyclerview.widget.RecyclerView

@@ -131,6 +131,12 @@
     <string name="calendar_time_range">%1$s – %2$s</string>
     <string name="calendar_today">Today</string>
     <string name="calendar_tomorrow">Tomorrow</string>
+    <string name="calendar_toggle_month">Show or hide month calendar</string>
+    <string name="calendar_prev_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_go_to_today">Go to today</string>
+    <string name="calendar_legend_event">Event</string>
+    <string name="calendar_legend_announcement">Announcement</string>
 
     <string name="title_profile">Profile</string>
     <string name="label_full_name">Full Name</string>

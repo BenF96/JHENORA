@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One cell of the Calendar month dropdown: day number in a circle, plus a dot per
+     content type on that day (event / announcement). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:background="?attr/selectableItemBackgroundBorderless"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingTop="2dp">
+
+    <TextView
+        android:id="@+id/tv_day"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:fontFamily="@font/google_sans"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="@color/m3_on_surface"
+        android:textSize="@dimen/text_sm" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="7dp"
+        android:layout_marginTop="2dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/dot_event"
+            android:layout_width="5dp"
+            android:layout_height="5dp"
+            android:layout_marginHorizontal="1dp"
+            android:background="@drawable/bg_cal_dot"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/dot_announcement"
+            android:layout_width="5dp"
+            android:layout_height="5dp"
+            android:layout_marginHorizontal="1dp"
+            android:background="@drawable/bg_cal_dot"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+</LinearLayout>

@@ -109,6 +109,10 @@
             android:name=".activities.MyEventsActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".activities.PostViewersActivity"
+            android:exported="false" />
+
         <service
             android:name=".services.RealtimeService"
             android:exported="false"

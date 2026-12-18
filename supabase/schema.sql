@@ -57,7 +57,7 @@ on conflict (name) do update set
 create table if not exists public.users (
     uid                       uuid primary key references auth.users(id) on delete cascade,
     email                     text not null unique,
-    role                      text not null check (role in ('admin','faculty','student','organization','live_display')),
+    role                      text not null check (role in ('admin','faculty','student','organization','live_display','staff')),
     first_name                text,
     middle_name               text,
     last_name                 text,
@@ -79,7 +79,12 @@ create table if not exists public.users (
     -- organization-only
     organization_name         text,
     organization_description  text,
-    organization_id           text
+    organization_id           text,
+
+    -- staff-only (admin-created; see add_staff_accounts.sql): the admin-typed title
+    -- (e.g. Registrar) and whether this staff account may post
+    position                  text,
+    staff_can_post            boolean not null default false
 );
 
 create index if not exists idx_users_role on public.users(role);
@@ -240,7 +245,10 @@ as $$
     select exists (
         select 1 from public.users
         where uid = auth.uid()
-          and (role = 'admin' or (role in ('faculty','organization') and status = 'approved'))
+          and (role = 'admin'
+               or (status = 'approved'
+                   and (role in ('faculty','organization')
+                        or (role = 'staff' and staff_can_post))))
     );
 $$;
 
@@ -310,8 +318,11 @@ language plpgsql security definer set search_path = public
 as $$
 begin
     if not public.is_admin() then
-        if new.role is distinct from old.role or new.status is distinct from old.status then
-            raise exception 'Only admins can change role or status';
+        if new.role is distinct from old.role
+           or new.status is distinct from old.status
+           or new.staff_can_post is distinct from old.staff_can_post
+           or new.position is distinct from old.position then
+            raise exception 'Only admins can change role, status or staff access';
         end if;
     end if;
     return new;
@@ -394,10 +405,18 @@ create policy "users_select_self_or_admin"
     to authenticated
     using (auth.uid() = uid or public.is_admin());
 
+-- Self-registration may only create what the Register screen does: a pending student or
+-- faculty profile. Every other role is created by admins (Edge Functions).
 create policy "users_insert_self"
     on public.users for insert
     to authenticated
-    with check (auth.uid() = uid);
+    with check (
+        auth.uid() = uid
+        and role in ('student','faculty')
+        and status = 'pending'
+        and staff_can_post = false
+        and position is null
+    );
 
 create policy "users_update_self_or_admin"
     on public.users for update

@@ -74,6 +74,7 @@
     <string name="filter_rejected">Rejected</string>
     <string name="filter_admins">Admins</string>
     <string name="filter_display">Display</string>
+    <string name="filter_staff">Staff</string>
     <string name="no_results">No matches. Try a different filter or search.</string>
     <string name="offline_showing_saved">You\'re offline. Showing saved posts.</string>
     <string name="label_priority">Priority</string>
@@ -332,6 +333,56 @@
     <string name="live_display_exit_title">Exit Live Display</string>
     <string name="live_display_exit_msg">Stop the signage and log out of this display account?</string>
     <string name="cd_back">Back</string>
+
+    <!-- Admin > Users > Add Staff -->
+    <string name="staff_fab">Add Staff</string>
+    <string name="staff_dialog_title">Add Staff / Officer</string>
+    <string name="staff_dialog_subtitle">Creates an approved account. Share the email and password with them.</string>
+    <string name="staff_hint_role">Role</string>
+    <string name="staff_helper_role">e.g. Registrar, Guidance Counselor, SSC President</string>
+    <string name="staff_hint_first_name">First name</string>
+    <string name="staff_hint_middle_name">Middle name (optional)</string>
+    <string name="staff_hint_last_name">Last name</string>
+    <string name="staff_hint_email">Email</string>
+    <string name="staff_hint_password">Password</string>
+    <string name="staff_hint_department">Department</string>
+    <string name="staff_hint_access">Access level</string>
+    <string name="staff_dept_none">None (campus-wide)</string>
+    <string name="staff_access_post_everyone">Can post to everyone</string>
+    <string name="staff_access_faculty">Faculty-level</string>
+    <string name="staff_access_view_only">View only</string>
+    <string name="staff_access_post_everyone_help">Can create announcements and events that everyone can see.</string>
+    <string name="staff_access_faculty_help">Same as faculty: their posts are seen by faculty only. Needs a department.</string>
+    <string name="staff_access_view_only_help">Can read announcements and events but can\'t post.</string>
+    <string name="staff_btn_create">Create</string>
+    <string name="staff_error_role">Role is required</string>
+    <string name="staff_error_name">First and last name are required</string>
+    <string name="staff_error_email">A valid email is required</string>
+    <string name="staff_error_password">Password must be at least 8 characters</string>
+    <string name="staff_error_department">Faculty-level accounts need a department</string>
+    <string name="staff_created_title">Staff Account Created</string>
+    <string name="staff_created_message">Name: %1$s\nRole: %2$s\nAccess: %3$s\nEmail: %4$s\nPassword: %5$s\n\nSave these now. The password can\'t be shown again.</string>
+    <string name="user_detail_access">Access: %1$s</string>
+
+    <!-- Admin Viewers screen -->
+    <string name="title_post_viewers">Viewers</string>
+    <string name="viewers_see_who_viewed">See who viewed ›</string>
+    <string name="viewers_refresh">Refresh</string>
+    <string name="viewers_student_reach">Student reach</string>
+    <string name="viewers_reach_detail">%1$d of %2$d students viewed</string>
+    <string name="viewers_audience_general">Audience: all approved students</string>
+    <string name="viewers_audience_department">Audience: approved %1$s students</string>
+    <string name="viewers_faculty_only">Students can\'t see faculty posts, so there\'s no student reach.</string>
+    <string name="viewers_tab_viewed">Students viewed (%1$d)</string>
+    <string name="viewers_tab_not_viewed">Not yet viewed (%1$d)</string>
+    <string name="viewers_tab_others">Others (%1$d)</string>
+    <string name="viewers_search_hint">Search by name, email, block…</string>
+    <string name="viewers_empty_viewed">No students have viewed this yet.</string>
+    <string name="viewers_empty_not_viewed">Every student in the audience has viewed this.</string>
+    <string name="viewers_empty_others">No faculty or organization viewers yet.</string>
+    <string name="viewers_empty_search">No one matches your search.</string>
+    <string name="viewers_unknown_user">Deleted user</string>
+    <string name="viewers_block">Block %1$s</string>
 
     <plurals name="post_views">
         <item quantity="one">%d view</item>

@@ -6,6 +6,9 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+
+import androidx.appcompat.app.AlertDialog;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -14,14 +17,20 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.campus.campusmate.R;
 import com.campus.campusmate.adapters.UserAdapter;
+import com.campus.campusmate.api.dto.CreateStaffAccountRequest;
+import com.campus.campusmate.databinding.DialogCreateStaffAccountBinding;
 import com.campus.campusmate.databinding.FragmentAdminUsersBinding;
 import com.campus.campusmate.models.User;
+import com.campus.campusmate.utils.InputSanitizer;
 import com.campus.campusmate.utils.Constants;
 import com.campus.campusmate.utils.SessionManager;
 import com.campus.campusmate.utils.UiUtils;
+import com.campus.campusmate.utils.ValidationUtils;
 import com.campus.campusmate.viewmodels.AdminViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class AdminUsersFragment extends Fragment {
@@ -62,6 +71,7 @@ public class AdminUsersFragment extends Fragment {
         setupFilters();
         setupSearch();
         setupObservers();
+        binding.fabAddStaff.setOnClickListener(v -> showAddStaffDialog());
 
         viewModel.loadAllUsers();
     }
@@ -112,6 +122,11 @@ public class AdminUsersFragment extends Fragment {
             updateFilterUI();
             refreshList();
         });
+        binding.chipStaff.setOnClickListener(v -> {
+            currentFilter = User.ROLE_STAFF;
+            updateFilterUI();
+            refreshList();
+        });
         binding.chipDeptAll.setOnClickListener(v -> setDeptFilter(""));
         binding.chipDeptBsit.setOnClickListener(v -> setDeptFilter(Constants.DEPT_BSIT));
         binding.chipDeptBtled.setOnClickListener(v -> setDeptFilter(Constants.DEPT_BTLED));
@@ -128,6 +143,7 @@ public class AdminUsersFragment extends Fragment {
         setChipSelected(binding.chipOrgs, User.ROLE_ORGANIZATION.equals(currentFilter));
         setChipSelected(binding.chipAdmins, User.ROLE_ADMIN.equals(currentFilter));
         setChipSelected(binding.chipDisplay, User.ROLE_LIVE_DISPLAY.equals(currentFilter));
+        setChipSelected(binding.chipStaff, User.ROLE_STAFF.equals(currentFilter));
         setChipSelected(binding.chipDeptAll, currentDept.isEmpty());
         setChipSelected(binding.chipDeptBsit, Constants.DEPT_BSIT.equals(currentDept));
         setChipSelected(binding.chipDeptBtled, Constants.DEPT_BTLED.equals(currentDept));
@@ -178,12 +194,117 @@ public class AdminUsersFragment extends Fragment {
         viewModel.allUsers.observe(getViewLifecycleOwner(), users -> refreshList(users));
     }
 
+    /**
+     * Add Staff: the faculty registration fields plus a role the admin types (e.g. Registrar)
+     * and an access level. The account is created approved by the create-staff-account Edge
+     * Function; the credentials are shown once afterwards for the admin to pass on.
+     */
+    private void showAddStaffDialog() {
+        DialogCreateStaffAccountBinding d = DialogCreateStaffAccountBinding.inflate(getLayoutInflater());
+
+        String none = getString(R.string.staff_dept_none);
+        List<String> depts = new ArrayList<>();
+        depts.add(none);
+        depts.addAll(Arrays.asList(getResources().getStringArray(R.array.departments)));
+        d.acStaffDepartment.setAdapter(new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_dropdown_item_1line, depts));
+        d.acStaffDepartment.setText(none, false);
+
+        String[] accessLabels = {
+                getString(R.string.staff_access_post_everyone),
+                getString(R.string.staff_access_faculty),
+                getString(R.string.staff_access_view_only)};
+        String[] accessValues = {
+                CreateStaffAccountRequest.ACCESS_POST_EVERYONE,
+                CreateStaffAccountRequest.ACCESS_FACULTY,
+                CreateStaffAccountRequest.ACCESS_VIEW_ONLY};
+        int[] accessHelp = {
+                R.string.staff_access_post_everyone_help,
+                R.string.staff_access_faculty_help,
+                R.string.staff_access_view_only_help};
+        int[] selectedAccess = {0};
+        d.acStaffAccess.setAdapter(new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_dropdown_item_1line, accessLabels));
+        d.acStaffAccess.setText(accessLabels[0], false);
+        d.tilStaffAccess.setHelperText(getString(accessHelp[0]));
+        d.acStaffAccess.setOnItemClickListener((parent, view, position, id) -> {
+            selectedAccess[0] = position;
+            d.tilStaffAccess.setHelperText(getString(accessHelp[position]));
+        });
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setView(d.getRoot())
+                .setPositiveButton(R.string.staff_btn_create, null)
+                .setNegativeButton(R.string.btn_cancel, null)
+                .create();
+
+        dialog.setOnShowListener(x -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            d.tilStaffRole.setError(null);
+            d.tilStaffFirstName.setError(null);
+            d.tilStaffLastName.setError(null);
+            d.tilStaffEmail.setError(null);
+            d.tilStaffPassword.setError(null);
+            d.tilStaffDepartment.setError(null);
+
+            String role = InputSanitizer.sanitize(text(d.etStaffRole));
+            String first = InputSanitizer.sanitize(text(d.etStaffFirstName));
+            String middle = InputSanitizer.sanitize(text(d.etStaffMiddleName));
+            String last = InputSanitizer.sanitize(text(d.etStaffLastName));
+            String email = text(d.etStaffEmail).trim();
+            String password = d.etStaffPassword.getText() != null ? d.etStaffPassword.getText().toString() : "";
+            String deptText = d.acStaffDepartment.getText().toString();
+            String dept = deptText.isEmpty() || deptText.equals(none) ? null : deptText;
+            String access = accessValues[selectedAccess[0]];
+
+            boolean ok = true;
+            if (role.isEmpty()) { d.tilStaffRole.setError(getString(R.string.staff_error_role)); ok = false; }
+            if (first.isEmpty()) { d.tilStaffFirstName.setError(getString(R.string.staff_error_name)); ok = false; }
+            if (last.isEmpty()) { d.tilStaffLastName.setError(getString(R.string.staff_error_name)); ok = false; }
+            if (!ValidationUtils.isValidEmail(email)) { d.tilStaffEmail.setError(getString(R.string.staff_error_email)); ok = false; }
+            if (!ValidationUtils.isValidPassword(password)) { d.tilStaffPassword.setError(getString(R.string.staff_error_password)); ok = false; }
+            if (CreateStaffAccountRequest.ACCESS_FACULTY.equals(access) && dept == null) {
+                d.tilStaffDepartment.setError(getString(R.string.staff_error_department));
+                ok = false;
+            }
+            if (!ok) return;
+
+            String fullName = middle.isEmpty() ? first + " " + last : first + " " + middle + " " + last;
+            String accessLabel = accessLabels[selectedAccess[0]];
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            viewModel.createStaffAccount(new CreateStaffAccountRequest(
+                    InputSanitizer.sanitizeEmail(email), password, first,
+                    middle.isEmpty() ? null : middle, last, dept, role, access), () -> {
+                dialog.dismiss();
+                if (!isAdded()) return;
+                // Shown once: the password can't be looked up later.
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.staff_created_title)
+                        .setMessage(getString(R.string.staff_created_message, fullName, role,
+                                accessLabel, email, password))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+            }, () -> {
+                // The dashboard shows the error; keep the form open so it can be fixed.
+                if (dialog.isShowing()) dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+            });
+        }));
+        dialog.show();
+    }
+
+    private static String text(android.widget.EditText et) {
+        return et.getText() != null ? et.getText().toString() : "";
+    }
+
     /** Shows the user's details; non-admin accounts other than your own get a Delete action. */
     private void showUserActions(User user) {
         String name = displayName(user);
         StringBuilder details = new StringBuilder();
         if (user.getEmail() != null) details.append(user.getEmail());
-        if (user.getRole() != null) details.append('\n').append(getString(R.string.user_detail_role, user.getRole()));
+        if (user.getRole() != null) details.append('\n').append(getString(R.string.user_detail_role, user.getDisplayRole()));
+        if (user.isStaff()) {
+            details.append('\n').append(getString(R.string.user_detail_access, getString(user.isStaffCanPost()
+                    ? R.string.staff_access_post_everyone : R.string.staff_access_view_only)));
+        }
         if (user.getDepartment() != null && !user.getDepartment().isEmpty()) {
             details.append('\n').append(getString(R.string.user_detail_department, user.getDepartment()));
         }

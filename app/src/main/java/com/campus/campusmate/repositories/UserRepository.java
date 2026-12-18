@@ -11,6 +11,7 @@ import com.campus.campusmate.api.dto.AuthRequest;
 import com.campus.campusmate.api.dto.AuthResponse;
 import com.campus.campusmate.api.dto.CreateAccountResponse;
 import com.campus.campusmate.api.dto.CreateDisplayAccountRequest;
+import com.campus.campusmate.api.dto.CreateStaffAccountRequest;
 import com.campus.campusmate.api.dto.DeleteUserRequest;
 import com.campus.campusmate.api.dto.EmailRequest;
 import com.campus.campusmate.api.dto.SupabaseUser;
@@ -460,6 +461,43 @@ public class UserRepository extends BaseRepository {
                         listener.onError(t.getMessage());
                     }
                 });
+    }
+
+    // --- Admin: Staff accounts ---
+
+    /**
+     * Creates an approved staff/officer login via the create-staff-account Edge Function
+     * (service role, so the admin stays signed in). {@code request.access} decides what the
+     * account can do; see {@link CreateStaffAccountRequest}.
+     */
+    public void createStaffAccount(CreateStaffAccountRequest request, OnCompleteListener listener) {
+        dataApi.createStaffAccount(request).enqueue(new Callback<CreateAccountResponse>() {
+            @Override
+            public void onResponse(Call<CreateAccountResponse> call, Response<CreateAccountResponse> response) {
+                CreateAccountResponse body = response.body();
+                if (response.isSuccessful() && body != null && body.success) {
+                    listener.onSuccess();
+                    return;
+                }
+                String message = "Failed to create staff account";
+                try {
+                    if (response.errorBody() != null) {
+                        String raw = response.errorBody().string();
+                        String parsed = new org.json.JSONObject(raw).optString("error", null);
+                        if (parsed != null && !parsed.isEmpty()) message = parsed;
+                    }
+                } catch (Exception e) {
+                    Timber.e(e, "Failed to read create-staff-account error body");
+                }
+                Timber.e("Create staff account failed (%d): %s", response.code(), message);
+                listener.onError(message);
+            }
+
+            @Override
+            public void onFailure(Call<CreateAccountResponse> call, Throwable t) {
+                listener.onError(t.getMessage());
+            }
+        });
     }
 
     // --- Admin: Delete user ---

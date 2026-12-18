@@ -33,6 +33,8 @@ public class RepositoryProvider {
 
         departmentRepository = DepartmentRepository.getInstance();
         departmentRepository.init(appContext);
+
+        PostViewRepository.getInstance().init(appContext);
     }
 
     public static synchronized void init(Context context) {

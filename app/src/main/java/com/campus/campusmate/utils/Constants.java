@@ -37,6 +37,13 @@ public final class Constants {
     public static final String EXTRA_SOURCE = "source";
     public static final String EXTRA_EDIT_MODE = "edit_mode";
     public static final String EXTRA_IMAGE_URL = "image_url";
+    // PostViewersActivity: which post, and its audience (to work out who hasn't viewed it).
+    public static final String EXTRA_POST_TYPE = "post_type";
+    public static final String EXTRA_POST_ID = "post_id";
+    public static final String EXTRA_POST_TITLE = "post_title";
+    public static final String EXTRA_POST_VISIBILITY = "post_visibility";
+    public static final String EXTRA_POST_DEPARTMENT = "post_department";
+    public static final String EXTRA_POST_AUTHOR_ROLE = "post_author_role";
 
     // --- SharedPreferences Keys ---
     public static final String PREF_NAME = "campusmate_prefs";
@@ -46,6 +53,7 @@ public final class Constants {
     public static final String PREF_USER_NAME = "user_name";
     public static final String PREF_USER_DEPT = "user_department";
     public static final String PREF_USER_ORG_ID = "user_organization_id";
+    public static final String PREF_USER_STAFF_CAN_POST = "user_staff_can_post";
     public static final String PREF_REMEMBER_ME = "remember_me";
     public static final String PREF_ACCESS_TOKEN = "access_token";
     public static final String PREF_REFRESH_TOKEN = "refresh_token";
@@ -89,6 +97,8 @@ public final class Constants {
     public static final String ROLE_STUDENT = "student";
     public static final String ROLE_ORGANIZATION = "organization";
     public static final String ROLE_LIVE_DISPLAY = "live_display";
+    /** Admin-created staff/officer account; see {@code User#getPosition()} for its title. */
+    public static final String ROLE_STAFF = "staff";
 
     // --- Post Status ---
     public static final String STATUS_PENDING = "pending";

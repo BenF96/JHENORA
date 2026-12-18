@@ -12,6 +12,7 @@ import com.campus.campusmate.R;
 import com.campus.campusmate.base.BaseActivity;
 import com.campus.campusmate.databinding.ActivityEventDetailBinding;
 import com.campus.campusmate.models.Event;
+import com.campus.campusmate.models.PostView;
 import com.campus.campusmate.utils.Constants;
 import com.campus.campusmate.utils.DateUtils;
 import com.campus.campusmate.utils.DepartmentLogos;
@@ -75,6 +76,11 @@ public class EventDetailActivity extends BaseActivity<ActivityEventDetailBinding
         binding.tvTitle.setText(e.getTitle());
         binding.tvAuthor.setText(e.getAuthorName() != null ? e.getAuthorName() : "");
         binding.tvDate.setText(DateUtils.formatDateTime(e.getCreatedAt()));
+        // Admins can drill into who viewed it (and which students haven't).
+        boolean admin = session.isAdmin();
+        binding.tvSeeViewers.setVisibility(admin ? View.VISIBLE : View.GONE);
+        binding.tvViews.setOnClickListener(admin ? v -> openViewers(e) : null);
+        binding.tvSeeViewers.setOnClickListener(v -> openViewers(e));
         // The count from recordView() is fresher (it includes this view) once it's in.
         Long recorded = viewModel.viewCount.getValue();
         showViewCount(recorded != null ? Math.max(recorded, e.getViewCount()) : e.getViewCount());
@@ -154,5 +160,10 @@ public class EventDetailActivity extends BaseActivity<ActivityEventDetailBinding
     private void showViewCount(long count) {
         int n = (int) Math.min(count, Integer.MAX_VALUE);
         binding.tvViews.setText(getResources().getQuantityString(R.plurals.post_views, n, n));
+    }
+
+    private void openViewers(Event e) {
+        startActivity(PostViewersActivity.intent(this, PostView.TYPE_EVENT, e.getId(),
+                e.getTitle(), e.getVisibility(), e.getDepartment(), e.getAuthorRole()));
     }
 }

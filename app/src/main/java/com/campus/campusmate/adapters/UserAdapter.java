@@ -83,7 +83,8 @@ public class UserAdapter extends RecyclerView.Adapter<UserAdapter.ViewHolder> {
             String name = u.getFullName();
             tvName.setText(name.isEmpty() ? u.getEmail() : name);
             if (tvEmail != null) tvEmail.setText(u.getEmail() != null ? u.getEmail() : "");
-            if (tvRole != null) tvRole.setText(u.getRole() != null ? capitalize(u.getRole()) : "");
+            // Staff/officers show their admin-typed title (e.g. Registrar).
+            if (tvRole != null) tvRole.setText(u.getDisplayRole());
             if (tvDept != null) {
                 tvDept.setText(u.getDepartment() != null ? u.getDepartment() : "");
                 DepartmentLogos.bind(tvDept, u.getDepartment());
@@ -138,11 +139,6 @@ public class UserAdapter extends RecyclerView.Adapter<UserAdapter.ViewHolder> {
                 return String.valueOf(email.charAt(0)).toUpperCase();
             }
             return "?";
-        }
-
-        private String capitalize(String s) {
-            if (s == null || s.isEmpty()) return s;
-            return Character.toUpperCase(s.charAt(0)) + s.substring(1);
         }
     }
 }

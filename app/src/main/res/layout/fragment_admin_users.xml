@@ -121,6 +121,18 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="@dimen/text_sm" />
 
+            <TextView
+                android:id="@+id/chip_staff"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_chip_unselected"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="@string/filter_staff"
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/text_sm" />
+
         </LinearLayout>
 
     </HorizontalScrollView>
@@ -212,6 +224,18 @@
             android:text="No users found"
             android:textColor="@color/text_secondary"
             android:visibility="gone" />
+
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fab_add_staff"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="80dp"
+            android:text="@string/staff_fab"
+            android:textColor="@color/white"
+            app:icon="@drawable/ic_person_add"
+            app:iconTint="@color/white" />
 
     </FrameLayout>
 

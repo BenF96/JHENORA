@@ -62,6 +62,7 @@ public class SessionManager {
         editor.putString(Constants.PREF_USER_NAME, user.getFullName());
         editor.putString(Constants.PREF_USER_DEPT, user.getDepartment());
         editor.putString(Constants.PREF_USER_ORG_ID, user.getOrganizationId());
+        editor.putBoolean(Constants.PREF_USER_STAFF_CAN_POST, user.isStaff() && user.isStaffCanPost());
         editor.apply();
     }
 
@@ -281,7 +282,7 @@ public class SessionManager {
 
     /**
      * Checks if the current user role is authorized to create posts.
-     * Authorized roles: FACULTY, ORGANIZATION, ADMIN.
+     * Authorized roles: FACULTY, ORGANIZATION, ADMIN, and STAFF accounts the admin allowed to post.
      *
      * @return True if the user can post, false otherwise.
      */
@@ -289,7 +290,9 @@ public class SessionManager {
         String role = getUserRole();
         return Constants.ROLE_FACULTY.equals(role)
                 || Constants.ROLE_ORGANIZATION.equals(role)
-                || Constants.ROLE_ADMIN.equals(role);
+                || Constants.ROLE_ADMIN.equals(role)
+                || (Constants.ROLE_STAFF.equals(role)
+                    && prefs.getBoolean(Constants.PREF_USER_STAFF_CAN_POST, false));
     }
 
     /**

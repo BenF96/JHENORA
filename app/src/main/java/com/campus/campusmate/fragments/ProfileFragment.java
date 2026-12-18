@@ -272,6 +272,12 @@ public class ProfileFragment extends BaseFragment<FragmentProfileBinding> {
             binding.tvProfession.setVisibility(View.VISIBLE);
             binding.tvProfession.setText(user.getProfession());
             binding.tvOrganization.setVisibility(View.GONE);
+        } else if (user.isStaff()) {
+            // Admin-created staff/officer: show the title the admin gave them.
+            binding.tvYearBlock.setVisibility(View.GONE);
+            binding.tvProfession.setVisibility(View.VISIBLE);
+            binding.tvProfession.setText(user.getDisplayRole());
+            binding.tvOrganization.setVisibility(View.GONE);
         } else {
             // Admin or other role
             binding.tvYearBlock.setVisibility(View.GONE);

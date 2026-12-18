@@ -169,6 +169,20 @@
 
             </LinearLayout>
 
+            <!-- Admin only: opens the Viewers monitor -->
+            <TextView
+                android:id="@+id/tv_see_viewers"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_sm"
+                android:background="?attr/selectableItemBackground"
+                android:paddingVertical="6dp"
+                android:text="@string/viewers_see_who_viewed"
+                android:textColor="@color/m3_primary"
+                android:textSize="@dimen/text_sm"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <!-- Description -->
             <LinearLayout
                 android:id="@+id/row_what"

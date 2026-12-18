@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.MutableLiveData;
 
+import com.campus.campusmate.api.dto.CreateStaffAccountRequest;
 import com.campus.campusmate.models.Department;
 import com.campus.campusmate.models.Organization;
 import com.campus.campusmate.models.User;
@@ -94,6 +95,31 @@ public class AdminViewModel extends AndroidViewModel {
             public void onError(String message) {
                 isLoading.postValue(false);
                 errorMessage.postValue(new Event<>(message));
+            }
+        });
+    }
+
+    /**
+     * Creates a staff/officer account (admin-typed role + access level) and refreshes the
+     * users list. Exactly one of {@code onCreated} / {@code onFailed} runs, on the main thread.
+     */
+    public void createStaffAccount(CreateStaffAccountRequest request, Runnable onCreated,
+                                   Runnable onFailed) {
+        isLoading.setValue(true);
+        userRepo.createStaffAccount(request, new UserRepository.OnCompleteListener() {
+            @Override
+            public void onSuccess() {
+                loadAllUsers();
+                isLoading.postValue(false);
+                successMessage.postValue(new Event<>("Staff account created"));
+                onCreated.run();
+            }
+
+            @Override
+            public void onError(String message) {
+                isLoading.postValue(false);
+                errorMessage.postValue(new Event<>(message));
+                onFailed.run();
             }
         });
     }

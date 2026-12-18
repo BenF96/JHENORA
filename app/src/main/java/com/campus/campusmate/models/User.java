@@ -13,6 +13,8 @@ public class User {
     public static final String ROLE_STUDENT = "student";
     public static final String ROLE_ORGANIZATION = "organization";
     public static final String ROLE_LIVE_DISPLAY = "live_display";
+    /** Admin-created staff/officer (Registrar, SSC President, ...); title in {@link #position}. */
+    public static final String ROLE_STAFF = "staff";
 
     public static final String STATUS_PENDING = "pending";
     public static final String STATUS_APPROVED = "approved";
@@ -75,6 +77,14 @@ public class User {
     @SerializedName("organization_id")
     private String organizationId;
 
+    /** Admin-typed role title for staff/officer accounts (e.g. "Registrar"). */
+    @SerializedName("position")
+    private String position;
+
+    /** Staff only: whether the admin allowed this account to post (to everyone). */
+    @SerializedName("staff_can_post")
+    private boolean staffCanPost;
+
     public User() {}
 
     public String getFullName() {
@@ -95,7 +105,21 @@ public class User {
     public boolean isLiveDisplay() { return ROLE_LIVE_DISPLAY.equals(role); }
     public boolean isApproved() { return STATUS_APPROVED.equals(status); }
     public boolean isPending() { return STATUS_PENDING.equals(status); }
-    public boolean canPost() { return isFaculty() || isOrganization() || isAdmin(); }
+    public boolean isStaff() { return ROLE_STAFF.equals(role); }
+    public boolean canPost() {
+        return isFaculty() || isOrganization() || isAdmin() || (isStaff() && staffCanPost);
+    }
+
+    /**
+     * The role to show people: the admin-typed title for staff/officers (e.g. "Registrar"),
+     * otherwise the system role, capitalized ("Faculty", "Live display").
+     */
+    public String getDisplayRole() {
+        if (position != null && !position.trim().isEmpty()) return position.trim();
+        if (role == null || role.isEmpty()) return "";
+        String r = role.replace('_', ' ');
+        return Character.toUpperCase(r.charAt(0)) + r.substring(1);
+    }
 
     // Getters and Setters
     public String getUid() { return uid; }
@@ -136,4 +160,8 @@ public class User {
     public void setOrganizationDescription(String organizationDescription) { this.organizationDescription = organizationDescription; }
     public String getOrganizationId() { return organizationId; }
     public void setOrganizationId(String organizationId) { this.organizationId = organizationId; }
+    public String getPosition() { return position; }
+    public void setPosition(String position) { this.position = position; }
+    public boolean isStaffCanPost() { return staffCanPost; }
+    public void setStaffCanPost(boolean staffCanPost) { this.staffCanPost = staffCanPost; }
 }

@@ -9,12 +9,12 @@ public final class RoleManager {
 
     public static boolean canCreateAnnouncement(User user) {
         if (user == null || !user.isApproved()) return false;
-        return user.isFaculty() || user.isOrganization() || user.isAdmin();
+        return user.canPost();
     }
 
     public static boolean canCreateEvent(User user) {
         if (user == null || !user.isApproved()) return false;
-        return user.isFaculty() || user.isOrganization() || user.isAdmin();
+        return user.canPost();
     }
 
     public static boolean canEditPost(User user, String postAuthorId) {
@@ -52,7 +52,7 @@ public final class RoleManager {
     public static boolean canPostToDepartment(User user, String department) {
         if (user == null) return false;
         if (user.isAdmin()) return true;
-        if (user.isOrganization() || user.isFaculty()) {
+        if (user.isOrganization() || user.isFaculty() || (user.isStaff() && user.canPost())) {
             // Can post to own department or general
             return Constants.DEPT_GENERAL.equals(department)
                     || department.equals(user.getDepartment());
@@ -62,6 +62,6 @@ public final class RoleManager {
 
     public static boolean canPostToGeneral(User user) {
         if (user == null) return false;
-        return user.isAdmin() || user.isFaculty() || user.isOrganization();
+        return user.canPost();
     }
 }

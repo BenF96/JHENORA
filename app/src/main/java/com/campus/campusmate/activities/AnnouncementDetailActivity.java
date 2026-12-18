@@ -11,6 +11,7 @@ import com.campus.campusmate.R;
 import com.campus.campusmate.base.BaseActivity;
 import com.campus.campusmate.databinding.ActivityAnnouncementDetailBinding;
 import com.campus.campusmate.models.Announcement;
+import com.campus.campusmate.models.PostView;
 import com.campus.campusmate.utils.Constants;
 import com.campus.campusmate.utils.DateUtils;
 import com.campus.campusmate.utils.DepartmentLogos;
@@ -78,6 +79,11 @@ public class AnnouncementDetailActivity extends BaseActivity<ActivityAnnouncemen
         binding.tvTitle.setText(a.getTitle());
         binding.tvAuthor.setText(a.getAuthorName() != null ? a.getAuthorName() : "");
         binding.tvDate.setText(DateUtils.formatDateTime(a.getCreatedAt()));
+        // Admins can drill into who viewed it (and which students haven't).
+        boolean admin = session.isAdmin();
+        binding.tvSeeViewers.setVisibility(admin ? View.VISIBLE : View.GONE);
+        binding.tvViews.setOnClickListener(admin ? v -> openViewers(a) : null);
+        binding.tvSeeViewers.setOnClickListener(v -> openViewers(a));
         // The count from recordView() is fresher (it includes this view) once it's in.
         Long recorded = viewModel.viewCount.getValue();
         showViewCount(recorded != null ? Math.max(recorded, a.getViewCount()) : a.getViewCount());
@@ -152,5 +158,10 @@ public class AnnouncementDetailActivity extends BaseActivity<ActivityAnnouncemen
     private void showViewCount(long count) {
         int n = (int) Math.min(count, Integer.MAX_VALUE);
         binding.tvViews.setText(getResources().getQuantityString(R.plurals.post_views, n, n));
+    }
+
+    private void openViewers(Announcement a) {
+        startActivity(PostViewersActivity.intent(this, PostView.TYPE_ANNOUNCEMENT, a.getId(),
+                a.getTitle(), a.getVisibility(), a.getDepartment(), a.getAuthorRole()));
     }
 }

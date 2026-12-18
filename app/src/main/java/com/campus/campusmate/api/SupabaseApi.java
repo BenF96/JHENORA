@@ -2,12 +2,14 @@ package com.campus.campusmate.api;
 
 import com.campus.campusmate.api.dto.CreateAccountResponse;
 import com.campus.campusmate.api.dto.CreateDisplayAccountRequest;
+import com.campus.campusmate.api.dto.CreateStaffAccountRequest;
 import com.campus.campusmate.api.dto.DeleteUserRequest;
 import com.campus.campusmate.models.Announcement;
 import com.campus.campusmate.models.AuditLog;
 import com.campus.campusmate.models.Department;
 import com.campus.campusmate.models.Event;
 import com.campus.campusmate.models.Organization;
+import com.campus.campusmate.models.PostView;
 import com.campus.campusmate.models.User;
 
 import java.util.List;
@@ -76,6 +78,16 @@ public interface SupabaseApi {
      */
     @POST("rest/v1/rpc/record_post_view")
     Call<Long> recordPostView(@Body Map<String, Object> params);
+
+    /**
+     * Viewers of posts ({@code post_views}); readable in full by admins only (RLS). Pass a
+     * {@code select} that embeds {@code users(...)} to get each viewer's profile.
+     */
+    @GET("rest/v1/post_views")
+    Call<List<PostView>> getPostViews(
+            @Query("select") String select,
+            @QueryMap Map<String, String> filters,
+            @Header("Range") String range);
 
     // Users
     @GET("rest/v1/users")
@@ -152,6 +164,10 @@ public interface SupabaseApi {
     // Edge Functions
     @POST("functions/v1/create-display-account")
     Call<CreateAccountResponse> createDisplayAccount(@Body CreateDisplayAccountRequest request);
+
+    /** Admin-only; see supabase/functions/create-staff-account. Creates an approved staff login. */
+    @POST("functions/v1/create-staff-account")
+    Call<CreateAccountResponse> createStaffAccount(@Body CreateStaffAccountRequest request);
 
     /** Admin-only; see supabase/functions/delete-user. Deletes the auth login and cascades. */
     @POST("functions/v1/delete-user")

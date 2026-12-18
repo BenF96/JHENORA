@@ -59,7 +59,7 @@
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
-                    <!-- Always the poster's actual department (BSIT/BTLED/EDUC) — every post has
+                    <!-- Always the poster's actual department (BSIT/BTLED/BSED) — every post has
                          one regardless of scope, so this stays visible even for General posts
                          instead of being replaced by the scope label. -->
                     <TextView

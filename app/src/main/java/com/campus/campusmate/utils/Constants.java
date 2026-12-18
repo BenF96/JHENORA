@@ -80,7 +80,7 @@ public final class Constants {
     // --- Departments ---
     public static final String DEPT_BSIT = "BSIT";
     public static final String DEPT_BTLED = "BTLED";
-    public static final String DEPT_EDUC = "EDUC";
+    public static final String DEPT_BSED = "BSED";
     public static final String DEPT_GENERAL = "General";
 
     // --- User Roles ---

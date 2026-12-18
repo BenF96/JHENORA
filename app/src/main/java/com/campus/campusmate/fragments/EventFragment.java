@@ -158,7 +158,7 @@ public class EventFragment extends BaseFragment<FragmentEventsBinding> {
         binding.chipGeneral.setOnClickListener(v -> updateFilter(viewModel.getFeedFilter().withScope(FeedFilter.SCOPE_GENERAL)));
         binding.chipBsit.setOnClickListener(v -> updateFilter(viewModel.getFeedFilter().withScope(Constants.DEPT_BSIT)));
         binding.chipBtled.setOnClickListener(v -> updateFilter(viewModel.getFeedFilter().withScope(Constants.DEPT_BTLED)));
-        binding.chipEduc.setOnClickListener(v -> updateFilter(viewModel.getFeedFilter().withScope(Constants.DEPT_EDUC)));
+        binding.chipBsed.setOnClickListener(v -> updateFilter(viewModel.getFeedFilter().withScope(Constants.DEPT_BSED)));
 
         restrictDepartmentChips();
         updateChipUI();
@@ -172,7 +172,7 @@ public class EventFragment extends BaseFragment<FragmentEventsBinding> {
         String myDept = session.getUserDepartment();
         binding.chipBsit.setVisibility(Constants.DEPT_BSIT.equals(myDept) ? View.VISIBLE : View.GONE);
         binding.chipBtled.setVisibility(Constants.DEPT_BTLED.equals(myDept) ? View.VISIBLE : View.GONE);
-        binding.chipEduc.setVisibility(Constants.DEPT_EDUC.equals(myDept) ? View.VISIBLE : View.GONE);
+        binding.chipBsed.setVisibility(Constants.DEPT_BSED.equals(myDept) ? View.VISIBLE : View.GONE);
 
         FeedFilter filter = viewModel.getFeedFilter();
         if (filter.isDepartmentScope() && !filter.scope.equals(myDept)) {
@@ -186,7 +186,7 @@ public class EventFragment extends BaseFragment<FragmentEventsBinding> {
         setChipSelected(binding.chipGeneral, FeedFilter.SCOPE_GENERAL.equals(f.scope));
         setChipSelected(binding.chipBsit, Constants.DEPT_BSIT.equals(f.scope));
         setChipSelected(binding.chipBtled, Constants.DEPT_BTLED.equals(f.scope));
-        setChipSelected(binding.chipEduc, Constants.DEPT_EDUC.equals(f.scope));
+        setChipSelected(binding.chipBsed, Constants.DEPT_BSED.equals(f.scope));
         setChipSelected(binding.chipUpcoming, FeedFilter.TIME_UPCOMING.equals(f.timeframe));
         setChipSelected(binding.chipPast, FeedFilter.TIME_PAST.equals(f.timeframe));
         setChipSelected(binding.chipAnyTime, FeedFilter.TIME_ALL.equals(f.timeframe));

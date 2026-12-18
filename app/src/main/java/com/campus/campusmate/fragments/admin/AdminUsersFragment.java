@@ -115,7 +115,7 @@ public class AdminUsersFragment extends Fragment {
         binding.chipDeptAll.setOnClickListener(v -> setDeptFilter(""));
         binding.chipDeptBsit.setOnClickListener(v -> setDeptFilter(Constants.DEPT_BSIT));
         binding.chipDeptBtled.setOnClickListener(v -> setDeptFilter(Constants.DEPT_BTLED));
-        binding.chipDeptEduc.setOnClickListener(v -> setDeptFilter(Constants.DEPT_EDUC));
+        binding.chipDeptBsed.setOnClickListener(v -> setDeptFilter(Constants.DEPT_BSED));
 
         // Initialize UI state
         updateFilterUI();
@@ -131,7 +131,7 @@ public class AdminUsersFragment extends Fragment {
         setChipSelected(binding.chipDeptAll, currentDept.isEmpty());
         setChipSelected(binding.chipDeptBsit, Constants.DEPT_BSIT.equals(currentDept));
         setChipSelected(binding.chipDeptBtled, Constants.DEPT_BTLED.equals(currentDept));
-        setChipSelected(binding.chipDeptEduc, Constants.DEPT_EDUC.equals(currentDept));
+        setChipSelected(binding.chipDeptBsed, Constants.DEPT_BSED.equals(currentDept));
     }
 
     private void setDeptFilter(String dept) {

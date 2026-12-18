@@ -40,7 +40,7 @@ create index if not exists idx_departments_code on public.departments(code);
 insert into public.departments (name, code, description, color_hex, created_at)
 values ('BSIT', 'BSIT', 'Bachelor of Science in Information Technology', '#007AFF', extract(epoch from now())::bigint * 1000),
        ('BTLED', 'BTLED', 'Bachelor of Technology and Livelihood Education', '#34C759', extract(epoch from now())::bigint * 1000),
-       ('EDUC', 'EDUC', 'Bachelor of Education', '#FF9500', extract(epoch from now())::bigint * 1000),
+       ('BSED', 'BSED', 'Bachelor of Secondary Education', '#FF9500', extract(epoch from now())::bigint * 1000),
        ('General', 'GEN', 'Campus-wide (all departments)', '#8E8E93', extract(epoch from now())::bigint * 1000)
 on conflict (name) do update set
     code = excluded.code,
@@ -122,6 +122,7 @@ create index if not exists idx_announcements_status on public.announcements(stat
 create index if not exists idx_announcements_visibility on public.announcements(visibility);
 create index if not exists idx_announcements_department on public.announcements(department);
 create index if not exists idx_announcements_author on public.announcements(author_id);
+create index if not exists idx_announcements_author_role on public.announcements(author_role);
 create index if not exists idx_announcements_created_at on public.announcements(created_at);
 
 -- ============================================================
@@ -158,6 +159,7 @@ create index if not exists idx_events_status on public.events(status);
 create index if not exists idx_events_visibility on public.events(visibility);
 create index if not exists idx_events_department on public.events(department);
 create index if not exists idx_events_author on public.events(author_id);
+create index if not exists idx_events_author_role on public.events(author_role);
 create index if not exists idx_events_created_at on public.events(created_at);
 create index if not exists idx_events_start_date on public.events(start_date);
 
@@ -261,6 +263,44 @@ as $$
         select 1 from public.users where uid = auth.uid() and role = 'live_display'
     );
 $$;
+
+-- Approved faculty member. Faculty-authored posts (author_role = 'faculty') are readable
+-- only by faculty (plus admins and the author) — see announcements_select/events_select.
+create or replace function public.is_faculty()
+returns boolean
+language sql stable security definer set search_path = public
+as $$
+    select exists (
+        select 1 from public.users
+        where uid = auth.uid() and role = 'faculty' and status = 'approved'
+    );
+$$;
+
+-- author_role drives the faculty-only rule, so the database stamps it from the author's
+-- real role on insert and never lets an update change it.
+create or replace function public.stamp_author_role()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+begin
+    if tg_op = 'INSERT' then
+        select role into new.author_role from public.users where uid = new.author_id;
+    else
+        new.author_role := old.author_role;
+    end if;
+    return new;
+end;
+$$;
+
+drop trigger if exists trg_announcements_stamp_author_role on public.announcements;
+create trigger trg_announcements_stamp_author_role
+    before insert or update on public.announcements
+    for each row execute function public.stamp_author_role();
+
+drop trigger if exists trg_events_stamp_author_role on public.events;
+create trigger trg_events_stamp_author_role
+    before insert or update on public.events
+    for each row execute function public.stamp_author_role();
 
 -- Triggers: block non-admins from changing privileged columns even on rows
 -- their UPDATE policy otherwise allows.
@@ -371,9 +411,14 @@ create policy "announcements_select"
     to authenticated
     using (
         public.is_admin()
-        or (public.is_display() and status = 'approved')
         or author_id = auth.uid()
-        or (status = 'approved' and (visibility = 'general' or department = public.current_department()))
+        or (status = 'approved' and author_role is distinct from 'faculty' and (
+                public.is_display()
+                or visibility = 'general'
+                or department = public.current_department()))
+        or (status = 'approved' and author_role = 'faculty' and public.is_faculty() and (
+                visibility = 'general'
+                or department = public.current_department()))
     );
 
 create policy "announcements_insert_own"
@@ -398,9 +443,14 @@ create policy "events_select"
     to authenticated
     using (
         public.is_admin()
-        or (public.is_display() and status = 'approved')
         or author_id = auth.uid()
-        or (status = 'approved' and (visibility = 'general' or department = public.current_department()))
+        or (status = 'approved' and author_role is distinct from 'faculty' and (
+                public.is_display()
+                or visibility = 'general'
+                or department = public.current_department()))
+        or (status = 'approved' and author_role = 'faculty' and public.is_faculty() and (
+                visibility = 'general'
+                or department = public.current_department()))
     );
 
 create policy "events_insert_own"

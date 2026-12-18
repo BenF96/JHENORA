@@ -255,7 +255,7 @@ public class LiveDisplayActivity extends BaseActivity<ActivityLiveDisplayBinding
         });
     }
 
-    /** tv_dept always names the poster's actual department (BSIT/BTLED/EDUC — every post has
+    /** tv_dept always names the poster's actual department (BSIT/BTLED/BSED — every post has
      *  one regardless of scope), hidden only if it's somehow unset. tv_scope adds a "General"
      *  badge alongside it for General-visibility posts, so a reader can tell both who posted
      *  it and whether it's campus-wide or department-only at a glance. */

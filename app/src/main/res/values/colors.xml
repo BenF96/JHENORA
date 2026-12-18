@@ -43,7 +43,7 @@
     <color name="role_organization_light">#FEF3C7</color>
     <color name="dept_bsit">#0057D9</color>
     <color name="dept_btled">#16A34A</color>
-    <color name="dept_educ">#F59E0B</color>
+    <color name="dept_bsed">#F59E0B</color>
     <color name="priority_urgent">#DC2626</color>
     <color name="priority_high">#F59E0B</color>
     <color name="priority_normal">#1E88FF</color>

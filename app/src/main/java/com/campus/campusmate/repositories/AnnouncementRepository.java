@@ -163,7 +163,7 @@ public class AnnouncementRepository extends BaseRepository {
     /**
      * Like {@link #observeApprovedAnnouncements}, but for the campus-wide Live Display kiosk:
      * every approved announcement regardless of visibility/department. The kiosk isn't scoped
-     * to any one department — each card's own department badge (BSIT/BTLED/EDUC) identifies
+     * to any one department — each card's own department badge (BSIT/BTLED/BSED) identifies
      * what a department-only post is about, the same way a General one is labeled "General".
      */
     public void observeAllApprovedAnnouncements(MutableLiveData<List<Announcement>> liveData) {
@@ -210,6 +210,9 @@ public class AnnouncementRepository extends BaseRepository {
     private Map<String, String> allApprovedAnnouncementsFilter() {
         Map<String, String> filter = new HashMap<>();
         filter.put("status", "eq." + Announcement.STATUS_APPROVED);
+        // Faculty posts are faculty-only, so never on the public signage — even when an
+        // admin (whom RLS lets read everything) opens the Live Display.
+        filter.put("or", "(author_role.is.null,author_role.neq." + Constants.ROLE_FACULTY + ")");
         filter.put("order", "created_at.desc");
         return filter;
     }

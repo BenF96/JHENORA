@@ -129,11 +129,11 @@
                 android:text="BTLED" />
 
             <com.google.android.material.chip.Chip
-                android:id="@+id/chip_educ"
+                android:id="@+id/chip_bsed"
                 style="@style/Widget.JHENORA.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="EDUC" />
+                android:text="BSED" />
 
         </LinearLayout>
 

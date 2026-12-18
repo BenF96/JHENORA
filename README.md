@@ -42,7 +42,7 @@ The name works on two levels. It is built from letters of the team members' name
 | `student` | Read announcements and events, use the calendar, search, filter and receive notifications |
 | `live_display` | A read-only signage account that shows approved announcements and events |
 
-Departments: **BSIT**, **BTLED**, **EDUC**.
+Departments: **BSIT**, **BTLED**, **BSED**.
 
 ## Tech stack
 

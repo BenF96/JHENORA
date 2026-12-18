@@ -94,13 +94,15 @@ public final class OfflineCache {
 
     /**
      * Loads the cached announcements visible to {@code department}, newest first, or every
-     * cached announcement when {@code everyDepartment} is set (Live Display).
+     * cached non-faculty announcement when {@code everyDepartment} is set (Live Display).
      */
     public void loadAnnouncements(@Nullable String department, boolean everyDepartment,
                                   @NonNull Callback<List<Announcement>> callback) {
         read(() -> {
             List<Announcement> list = decode(
                     query(CachedPost.KIND_ANNOUNCEMENT, department, everyDepartment), Announcement.class);
+            // Live Display is public signage: faculty-only posts an admin cached stay off it.
+            if (everyDepartment) list.removeIf(Announcement::isFacultyOnly);
             list.sort(Comparator.comparingLong(Announcement::getCreatedAt).reversed());
             return list;
         }, new ArrayList<>(), callback);
@@ -142,13 +144,14 @@ public final class OfflineCache {
 
     /**
      * Loads the cached events visible to {@code department}, earliest start first, or every
-     * cached event when {@code everyDepartment} is set (Live Display).
+     * cached non-faculty event when {@code everyDepartment} is set (Live Display).
      */
     public void loadEvents(@Nullable String department, boolean everyDepartment,
                            @NonNull Callback<List<Event>> callback) {
         read(() -> {
             List<Event> list = decode(
                     query(CachedPost.KIND_EVENT, department, everyDepartment), Event.class);
+            if (everyDepartment) list.removeIf(Event::isFacultyOnly);
             list.sort(Comparator.comparingLong(Event::getStartDate));
             return list;
         }, new ArrayList<>(), callback);

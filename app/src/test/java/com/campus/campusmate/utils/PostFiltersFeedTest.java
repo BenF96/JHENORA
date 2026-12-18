@@ -55,7 +55,7 @@ public class PostFiltersFeedTest {
     private final List<Announcement> announcements = Arrays.asList(
             announcement("a1", 100, "general", "BSIT", "normal", "Enrollment schedule"),
             announcement("a2", 300, "department", "BSIT", "urgent", "Lab closed"),
-            announcement("a3", 200, "general", "EDUC", "urgent", "Typhoon class suspension"));
+            announcement("a3", 200, "general", "BSED", "urgent", "Typhoon class suspension"));
 
     @Test
     public void announcementsDefaultToNewestFirst() {
@@ -89,7 +89,7 @@ public class PostFiltersFeedTest {
             event("past", NOW - 500, NOW - 100, "general", "BSIT"),
             event("ongoing", NOW - 50, NOW + 50, "general", "BSIT"),
             event("soon", NOW + 10, 0, "general", "BSIT"),
-            event("later", NOW + 900, NOW + 1000, "department", "EDUC"),
+            event("later", NOW + 900, NOW + 1000, "department", "BSED"),
             event("startedNoEnd", NOW - 10, 0, "general", "BSIT"));
 
     @Test

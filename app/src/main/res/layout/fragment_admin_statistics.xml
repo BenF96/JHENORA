@@ -196,7 +196,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="0"
-                        android:textColor="@color/dept_educ"
+                        android:textColor="@color/dept_bsed"
                         android:textSize="@dimen/text_3xl"
                         android:textStyle="bold" />
 

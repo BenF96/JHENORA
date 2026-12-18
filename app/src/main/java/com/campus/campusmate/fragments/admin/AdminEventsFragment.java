@@ -126,7 +126,7 @@ public class AdminEventsFragment extends Fragment {
         binding.chipGeneral.setOnClickListener(v -> setScopeFilter(FeedFilter.SCOPE_GENERAL));
         binding.chipBsit.setOnClickListener(v -> setScopeFilter(Constants.DEPT_BSIT));
         binding.chipBtled.setOnClickListener(v -> setScopeFilter(Constants.DEPT_BTLED));
-        binding.chipEduc.setOnClickListener(v -> setScopeFilter(Constants.DEPT_EDUC));
+        binding.chipBsed.setOnClickListener(v -> setScopeFilter(Constants.DEPT_BSED));
         updateChipUI();
     }
 
@@ -152,7 +152,7 @@ public class AdminEventsFragment extends Fragment {
         binding.chipGeneral.setSelected(FeedFilter.SCOPE_GENERAL.equals(scopeFilter));
         binding.chipBsit.setSelected(Constants.DEPT_BSIT.equals(scopeFilter));
         binding.chipBtled.setSelected(Constants.DEPT_BTLED.equals(scopeFilter));
-        binding.chipEduc.setSelected(Constants.DEPT_EDUC.equals(scopeFilter));
+        binding.chipBsed.setSelected(Constants.DEPT_BSED.equals(scopeFilter));
     }
 
     private void setupSearch() {

@@ -64,7 +64,7 @@ All new accounts, whatever the role, start as **pending verification** until an 
 
 ## Departments
 
-BSIT, BTLED, EDUC
+BSIT, BTLED, BSED
 
 ## Key Pages
 

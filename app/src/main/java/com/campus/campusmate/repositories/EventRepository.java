@@ -7,6 +7,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.campus.campusmate.models.AuditLog;
 import com.campus.campusmate.models.Event;
 import com.campus.campusmate.models.FeedFilter;
+import com.campus.campusmate.utils.Constants;
 import com.campus.campusmate.utils.PostFilters;
 
 import java.io.IOException;
@@ -156,7 +157,7 @@ public class EventRepository extends BaseRepository {
     /**
      * Like {@link #observeApprovedEvents}, but for the campus-wide Live Display kiosk: every
      * approved event regardless of visibility/department. The kiosk isn't scoped to any one
-     * department — each card's own department badge (BSIT/BTLED/EDUC) identifies what a
+     * department — each card's own department badge (BSIT/BTLED/BSED) identifies what a
      * department-only event is about, the same way a General one is labeled "General".
      */
     public void observeAllApprovedEvents(MutableLiveData<List<Event>> liveData) {
@@ -203,6 +204,9 @@ public class EventRepository extends BaseRepository {
     private Map<String, String> allApprovedEventsFilter() {
         Map<String, String> filter = new HashMap<>();
         filter.put("status", "eq." + Event.STATUS_APPROVED);
+        // Faculty posts are faculty-only, so never on the public signage — even when an
+        // admin (whom RLS lets read everything) opens the Live Display.
+        filter.put("or", "(author_role.is.null,author_role.neq." + Constants.ROLE_FACULTY + ")");
         filter.put("order", "start_date.asc");
         return filter;
     }

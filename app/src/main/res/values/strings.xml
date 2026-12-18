@@ -198,7 +198,7 @@
 
     <string name="dept_bsit">BSIT</string>
     <string name="dept_btled">BTLED</string>
-    <string name="dept_educ">EDUC</string>
+    <string name="dept_bsed">BSED</string>
     <string name="dept_general">General</string>
 
     <string-array name="year_levels">
@@ -211,7 +211,7 @@
     <string-array name="departments">
         <item>BSIT</item>
         <item>BTLED</item>
-        <item>EDUC</item>
+        <item>BSED</item>
     </string-array>
 
     <string-array name="priorities">

@@ -85,6 +85,13 @@ public class Event {
     public void setAuthorName(String authorName) { this.authorName = authorName; }
     public String getAuthorRole() { return authorRole; }
     public void setAuthorRole(String authorRole) { this.authorRole = authorRole; }
+
+    /**
+     * True when this post was written by a faculty member. Faculty posts are for faculty only:
+     * students, organizations and the Live Display never see them, and other faculty see them
+     * by the usual General / own-department rule. Enforced server-side by RLS.
+     */
+    public boolean isFacultyOnly() { return com.campus.campusmate.utils.Constants.ROLE_FACULTY.equals(authorRole); }
     public String getDepartment() { return department; }
     public void setDepartment(String department) { this.department = department; }
     public String getVisibility() { return visibility; }

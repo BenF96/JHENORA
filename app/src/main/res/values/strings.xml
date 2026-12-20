@@ -381,6 +381,26 @@
     <string name="activity_view_event">%1$s viewed event \"%2$s\"</string>
     <string name="activity_deleted_post">a deleted post</string>
 
+    <!-- Admin > Approvals > History -->
+    <string name="approval_history_title">Approval History</string>
+    <string name="approval_history_open">History</string>
+    <string name="approval_history_empty">No approved or rejected records yet.</string>
+    <string name="approval_history_filter_all">All decisions</string>
+    <string name="approval_history_filter_all_types">All types</string>
+    <string name="approval_history_filter_announcements">Announcements</string>
+    <string name="approval_history_filter_events">Events</string>
+    <string name="approval_history_filter_users">Accounts</string>
+    <string name="approval_history_type_announcement">Announcement</string>
+    <string name="approval_history_type_event">Event</string>
+    <string name="approval_history_type_user">User account</string>
+    <string name="approval_history_deleted_post">Deleted post</string>
+    <string name="approval_history_deleted_account">Deleted account</string>
+    <string name="approval_history_by_author">by %1$s</string>
+    <string name="approval_history_reason">Reason: %1$s</string>
+    <string name="approval_history_approved_by">Approved by %1$s · %2$s</string>
+    <string name="approval_history_rejected_by">Rejected by %1$s · %2$s</string>
+    <string name="approval_history_unknown_admin">an admin</string>
+
     <!-- Admin Viewers screen -->
     <string name="title_post_viewers">Viewers</string>
     <string name="viewers_see_who_viewed">See who viewed ›</string>

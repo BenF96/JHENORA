@@ -106,6 +106,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".activities.ApprovalHistoryActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".activities.MyEventsActivity"
             android:exported="false" />
 

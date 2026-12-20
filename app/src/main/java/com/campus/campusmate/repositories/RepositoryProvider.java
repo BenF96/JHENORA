@@ -36,6 +36,7 @@ public class RepositoryProvider {
 
         PostViewRepository.getInstance().init(appContext);
         ActivityLogRepository.getInstance().init(appContext);
+        ApprovalHistoryRepository.getInstance().init(appContext);
     }
 
     public static synchronized void init(Context context) {

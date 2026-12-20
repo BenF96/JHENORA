@@ -436,7 +436,24 @@ public class UserRepository extends BaseRepository {
         filter.put("uid", "eq." + uid);
         Map<String, Object> fields = new HashMap<>();
         fields.put("status", status);
-        updateUserFields(filter, fields, listener);
+        updateUserFields(filter, fields, new OnCompleteListener() {
+            @Override
+            public void onSuccess() {
+                // Record the decision so it shows in the admin Approval History.
+                String action = User.STATUS_APPROVED.equals(status) ? AuditLog.ACTION_APPROVE
+                        : User.STATUS_REJECTED.equals(status) ? AuditLog.ACTION_REJECT : null;
+                if (action != null) {
+                    logAudit(session.getUserId(), session.getUserName(), action, AuditLog.TARGET_USER, uid,
+                            AuditLog.ACTION_APPROVE.equals(action) ? "Account approved" : "Account rejected");
+                }
+                listener.onSuccess();
+            }
+
+            @Override
+            public void onError(String message) {
+                listener.onError(message);
+            }
+        });
     }
 
     public void updateUserFields(Map<String, String> filter, Map<String, Object> fields, OnCompleteListener listener) {

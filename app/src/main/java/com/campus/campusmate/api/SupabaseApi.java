@@ -178,6 +178,13 @@ public interface SupabaseApi {
             @Body AuditLog log,
             @Header("Prefer") String prefer);
 
+    /** Audit log entries (admins only, RLS), e.g. the approval history. */
+    @GET("rest/v1/audit_logs")
+    Call<List<AuditLog>> getAuditLogs(
+            @Query("select") String select,
+            @QueryMap Map<String, String> filters,
+            @Header("Range") String range);
+
     // Edge Functions
     @POST("functions/v1/create-display-account")
     Call<CreateAccountResponse> createDisplayAccount(@Body CreateDisplayAccountRequest request);

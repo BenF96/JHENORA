@@ -64,6 +64,8 @@ public class AdminApprovalsFragment extends Fragment {
 
         setupRecyclerView();
         setupSearch();
+        binding.btnHistory.setOnClickListener(v -> startActivity(new Intent(requireContext(),
+                com.campus.campusmate.activities.ApprovalHistoryActivity.class)));
         setupObservers();
 
         loadData();

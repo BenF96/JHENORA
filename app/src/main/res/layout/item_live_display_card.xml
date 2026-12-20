@@ -50,6 +50,7 @@
                     android:breakStrategy="balanced"
                     android:fontFamily="@font/google_sans"
                     android:hyphenationFrequency="none"
+                    android:includeFontPadding="false"
                     android:textColor="@color/ld_on_surface"
                     android:textSize="18sp"
                     android:textStyle="bold"
@@ -63,7 +64,7 @@
                     android:id="@+id/row_badges"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="2dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     app:layout_constraintStart_toStartOf="parent"
@@ -75,10 +76,11 @@
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_tag"
                         android:backgroundTint="@color/ld_primary"
-                        android:paddingHorizontal="7dp"
+                        android:paddingHorizontal="6dp"
                         android:paddingVertical="2dp"
                         android:textColor="@color/white"
-                        android:textSize="9sp"
+                        android:includeFontPadding="false"
+                        android:textSize="8sp"
                         android:textStyle="bold" />
 
                     <!-- Always the poster's actual department (BSIT/BTLED/BSED) — every post has
@@ -88,12 +90,13 @@
                         android:id="@+id/tv_dept"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="4dp"
                         android:background="@drawable/bg_tag"
-                        android:paddingHorizontal="7dp"
+                        android:paddingHorizontal="6dp"
                         android:paddingVertical="2dp"
                         android:textColor="@color/m3_on_primary_container"
-                        android:textSize="9sp"
+                        android:includeFontPadding="false"
+                        android:textSize="8sp"
                         android:textStyle="bold" />
 
                     <!-- "General" scope indicator, shown alongside tv_dept only for
@@ -102,13 +105,14 @@
                         android:id="@+id/tv_scope"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="4dp"
                         android:background="@drawable/bg_tag"
-                        android:paddingHorizontal="7dp"
+                        android:paddingHorizontal="6dp"
                         android:paddingVertical="2dp"
                         android:text="General"
                         android:textColor="@color/m3_on_primary_container"
-                        android:textSize="9sp"
+                        android:includeFontPadding="false"
+                        android:textSize="8sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
 

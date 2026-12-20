@@ -94,16 +94,19 @@
 
                 <!-- Title sits on the same line as the badges (a compact label row) so the
                      description below gets most of the card's height. The title anchors the row
-                     (badges centre on it) so a two-line title grows downward, and the barrier
-                     keeps the description below whichever of the two is taller. -->
+                     (badges centre on it) so a multi-line title grows downward, and the barrier
+                     keeps the description below whichever of the two is taller.
+                     The title is NEVER truncated: no maxLines/ellipsize, and no hyphenation so
+                     words stay intact. A very long title is instead shrunk to fit by
+                     LiveDisplayActivity#fitTitle, and the description box absorbs the rest. -->
                 <TextView
                     android:id="@+id/tv_title"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
-                    android:ellipsize="end"
+                    android:breakStrategy="balanced"
                     android:fontFamily="@font/google_sans"
-                    android:maxLines="2"
+                    android:hyphenationFrequency="none"
                     android:textColor="@color/ld_on_surface"
                     android:textSize="18sp"
                     android:textStyle="bold"

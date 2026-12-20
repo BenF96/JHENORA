@@ -6,9 +6,14 @@ import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.WindowManager;
+import android.widget.TextView;
 import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
 
@@ -55,6 +60,13 @@ import timber.log.Timber;
  * description is always fully readable rather than truncated to fit a fixed slide duration.
  */
 public class LiveDisplayActivity extends BaseActivity<ActivityLiveDisplayBinding> {
+
+    /** Title text size at rest (matches tv_title's android:textSize). */
+    private static final float TITLE_MAX_SP = 18f;
+    /** Smallest size a very long title is shrunk to; it still wraps in full below this. */
+    private static final float TITLE_MIN_SP = 12f;
+    /** Share of the card's content column the title may take before it starts shrinking. */
+    private static final float TITLE_MAX_HEIGHT_FRACTION = 0.4f;
 
     private LiveDisplayViewModel viewModel;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -281,28 +293,91 @@ public class LiveDisplayActivity extends BaseActivity<ActivityLiveDisplayBinding
      *  only here is the true dwell time known. */
     private void settleContentAndSchedule(ItemLiveDisplayCardBinding card) {
         card.scrollContent.scrollTo(0, 0);
+        // Every card starts back at the full title size; fitTitle only ever shrinks from here.
+        card.tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_MAX_SP);
         card.scrollContent.post(() -> {
-            if (scrollAnimator != null) scrollAnimator.cancel();
-
-            int overflow = card.tvContent.getHeight() - card.scrollContent.getHeight();
-            long dwellMs = Constants.LIVE_DISPLAY_SLIDE_INTERVAL_MS;
-
-            if (overflow > 0) {
-                float pxPerSec = Constants.LIVE_DISPLAY_SCROLL_DP_PER_SEC
-                        * getResources().getDisplayMetrics().density;
-                long scrollDurationMs = (long) (overflow / pxPerSec * 1000);
-                dwellMs = Math.max(dwellMs, Constants.LIVE_DISPLAY_SCROLL_HOLD_TOP_MS
-                        + scrollDurationMs + Constants.LIVE_DISPLAY_SCROLL_HOLD_BOTTOM_MS);
-
-                scrollAnimator = ObjectAnimator.ofInt(card.scrollContent, "scrollY", 0, overflow);
-                scrollAnimator.setStartDelay(Constants.LIVE_DISPLAY_SCROLL_HOLD_TOP_MS);
-                scrollAnimator.setDuration(scrollDurationMs);
-                scrollAnimator.start();
+            if (fitTitle(card)) {
+                // The title changed size, so the description box's height is stale: wait for
+                // the next layout pass before measuring its overflow.
+                card.scrollContent.getViewTreeObserver().addOnPreDrawListener(
+                        new ViewTreeObserver.OnPreDrawListener() {
+                            @Override
+                            public boolean onPreDraw() {
+                                card.scrollContent.getViewTreeObserver().removeOnPreDrawListener(this);
+                                measureContentAndSchedule(card);
+                                return true;
+                            }
+                        });
+                card.tvTitle.requestLayout();
+            } else {
+                measureContentAndSchedule(card);
             }
-
-            restartTimer(card, dwellMs);
-            mainHandler.postDelayed(this::updateCard, dwellMs);
         });
+    }
+
+    /**
+     * Keeps the whole title visible and intact: it is never ellipsized or cut. If at full
+     * size the wrapped title would take more than {@link #TITLE_MAX_HEIGHT_FRACTION} of the
+     * card's content column (leaving too little room for the description), the font steps
+     * down until it fits, bottoming out at {@link #TITLE_MIN_SP}. Even at the minimum the
+     * full title still shows; the description box just gets less height and auto-scrolls.
+     *
+     * @return true if the title's text size was changed (so a relayout is pending)
+     */
+    private boolean fitTitle(ItemLiveDisplayCardBinding card) {
+        TextView title = card.tvTitle;
+        CharSequence text = title.getText();
+        int width = title.getWidth() - title.getTotalPaddingLeft() - title.getTotalPaddingRight();
+        View column = (View) title.getParent();
+        int columnHeight = column.getHeight() - column.getPaddingTop() - column.getPaddingBottom();
+        if (text == null || text.length() == 0 || width <= 0 || columnHeight <= 0) return false;
+
+        int maxHeight = (int) (columnHeight * TITLE_MAX_HEIGHT_FRACTION);
+        TextPaint paint = new TextPaint(title.getPaint());
+
+        float sp = TITLE_MAX_SP;
+        while (sp > TITLE_MIN_SP) {
+            paint.setTextSize(TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP, sp, getResources().getDisplayMetrics()));
+            StaticLayout layout = StaticLayout.Builder
+                    .obtain(text, 0, text.length(), paint, width)
+                    .setBreakStrategy(title.getBreakStrategy())
+                    .setHyphenationFrequency(title.getHyphenationFrequency())
+                    .setLineSpacing(title.getLineSpacingExtra(), title.getLineSpacingMultiplier())
+                    .setIncludePad(title.getIncludeFontPadding())
+                    .build();
+            if (layout.getHeight() <= maxHeight) break;
+            sp -= 1f;
+        }
+        sp = Math.max(sp, TITLE_MIN_SP);
+        if (sp == TITLE_MAX_SP) return false;
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        return true;
+    }
+
+    /** Measures whether the description overflows its box, starts the auto-scroll if so,
+     *  and schedules the next slide after the resulting dwell time. */
+    private void measureContentAndSchedule(ItemLiveDisplayCardBinding card) {
+        if (scrollAnimator != null) scrollAnimator.cancel();
+
+        int overflow = card.tvContent.getHeight() - card.scrollContent.getHeight();
+        long dwellMs = Constants.LIVE_DISPLAY_SLIDE_INTERVAL_MS;
+
+        if (overflow > 0) {
+            float pxPerSec = Constants.LIVE_DISPLAY_SCROLL_DP_PER_SEC
+                    * getResources().getDisplayMetrics().density;
+            long scrollDurationMs = (long) (overflow / pxPerSec * 1000);
+            dwellMs = Math.max(dwellMs, Constants.LIVE_DISPLAY_SCROLL_HOLD_TOP_MS
+                    + scrollDurationMs + Constants.LIVE_DISPLAY_SCROLL_HOLD_BOTTOM_MS);
+
+            scrollAnimator = ObjectAnimator.ofInt(card.scrollContent, "scrollY", 0, overflow);
+            scrollAnimator.setStartDelay(Constants.LIVE_DISPLAY_SCROLL_HOLD_TOP_MS);
+            scrollAnimator.setDuration(scrollDurationMs);
+            scrollAnimator.start();
+        }
+
+        restartTimer(card, dwellMs);
+        mainHandler.postDelayed(this::updateCard, dwellMs);
     }
 
     private void showEmpty(ItemLiveDisplayCardBinding card, String message) {

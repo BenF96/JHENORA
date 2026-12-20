@@ -199,8 +199,13 @@ public class CreateAnnouncementActivity extends BaseActivity<ActivityCreateAnnou
         String title = InputSanitizer.sanitize(binding.etTitle.getText().toString());
         String what = InputSanitizer.sanitizeMultiline(binding.etWhat.getText().toString());
 
+        binding.tilTitle.setError(null);
         if (!ValidationUtils.isNotEmpty(title)) {
             binding.tilTitle.setError(getString(R.string.error_field_required));
+            return;
+        }
+        if (title.length() > Constants.MAX_TITLE_LENGTH) {
+            binding.tilTitle.setError(getString(R.string.error_title_too_long, Constants.MAX_TITLE_LENGTH));
             return;
         }
         if (!ValidationUtils.isNotEmpty(what)) {

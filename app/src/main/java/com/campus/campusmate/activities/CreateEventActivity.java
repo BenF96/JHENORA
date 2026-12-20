@@ -196,6 +196,10 @@ public class CreateEventActivity extends BaseActivity<ActivityCreateEventBinding
             binding.tilTitle.setError(getString(R.string.error_field_required));
             return;
         }
+        if (title.length() > Constants.MAX_TITLE_LENGTH) {
+            binding.tilTitle.setError(getString(R.string.error_title_too_long, Constants.MAX_TITLE_LENGTH));
+            return;
+        }
         if (!ValidationUtils.isNotEmpty(what)) {
             binding.tilWhat.setError(getString(R.string.error_field_required));
             return;

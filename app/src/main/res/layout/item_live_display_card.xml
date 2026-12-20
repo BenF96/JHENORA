@@ -97,8 +97,9 @@
                      (badges centre on it) so a multi-line title grows downward, and the barrier
                      keeps the description below whichever of the two is taller.
                      The title is NEVER truncated: no maxLines/ellipsize, and no hyphenation so
-                     words stay intact. A very long title is instead shrunk to fit by
-                     LiveDisplayActivity#fitTitle, and the description box absorbs the rest. -->
+                     words stay intact. LiveDisplayActivity#fitTitle shrinks a long title and, when
+                     it fits better, moves it to its own full-width line below the badges; these
+                     constraints are the default "beside the badges" placement. -->
                 <TextView
                     android:id="@+id/tv_title"
                     android:layout_width="0dp"

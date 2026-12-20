@@ -18,6 +18,7 @@ import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
@@ -67,9 +68,24 @@ public class LiveDisplayActivity extends BaseActivity<ActivityLiveDisplayBinding
     private static final float TITLE_MIN_SP = 12f;
     /** Share of the card's content column the title may take before it starts shrinking. */
     private static final float TITLE_MAX_HEIGHT_FRACTION = 0.4f;
+    /** Last-resort size for an old, over-long title (from before the length limit) that
+     *  wouldn't otherwise fit above the author/date row even on its own full-width line. */
+    private static final float TITLE_FLOOR_SP = 9f;
+    /** Gap between the badges and the title when the title sits beside them. */
+    private static final int TITLE_INLINE_GAP_DP = 12;
+    /** Gap between the badges and the title when the title has its own line below them. */
+    private static final int TITLE_STACKED_GAP_DP = 8;
 
     private LiveDisplayViewModel viewModel;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    /** One instance, so a pending slide change can be cancelled and rescheduled. */
+    private final Runnable nextSlide = this::updateCard;
+    /** Bumped for every card shown, so layout callbacks for an earlier card are dropped. */
+    private int slideGeneration = 0;
+    /** Badge row width the current title was fitted against; -1 while a new card settles. */
+    private int fittedBadgesWidth = -1;
+    /** Whether the title currently has its own line below the badges. */
+    private boolean titleStacked = false;
     private List<Announcement> announcements = new ArrayList<>();
     private List<Event> events = new ArrayList<>();
     private int announcementIndex = 0;
@@ -91,6 +107,7 @@ public class LiveDisplayActivity extends BaseActivity<ActivityLiveDisplayBinding
         applyFullscreen();
 
         binding.btnBack.setOnClickListener(v -> handleBack());
+        watchBadgeWidth(binding.cardDisplay);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -186,7 +203,7 @@ public class LiveDisplayActivity extends BaseActivity<ActivityLiveDisplayBinding
      *  waiting {@link Constants#LIVE_DISPLAY_SLIDE_INTERVAL_MS}, so the reader always gets
      *  enough time to reach the bottom before the card rotates out. */
     private void startSlideShow() {
-        mainHandler.postDelayed(this::updateCard, 2000);
+        mainHandler.postDelayed(nextSlide, 2000);
     }
 
     /** The "time bomb" here: an announcement with a real event_date (set via
@@ -223,7 +240,7 @@ public class LiveDisplayActivity extends BaseActivity<ActivityLiveDisplayBinding
             showEmpty(card, "No announcements or events yet");
             if (timerAnimator != null) timerAnimator.cancel();
             if (scrollAnimator != null) scrollAnimator.cancel();
-            mainHandler.postDelayed(this::updateCard, Constants.LIVE_DISPLAY_SLIDE_INTERVAL_MS);
+            mainHandler.postDelayed(nextSlide, Constants.LIVE_DISPLAY_SLIDE_INTERVAL_MS);
             return;
         }
 
@@ -292,53 +309,139 @@ public class LiveDisplayActivity extends BaseActivity<ActivityLiveDisplayBinding
      *  starts (or restarts) this card's progress-bar timer and schedules the next tick, since
      *  only here is the true dwell time known. */
     private void settleContentAndSchedule(ItemLiveDisplayCardBinding card) {
+        int gen = ++slideGeneration;
+        fittedBadgesWidth = -1; // badge changes for this new card are handled by the fit below
         card.scrollContent.scrollTo(0, 0);
-        // Every card starts back at the full title size; fitTitle only ever shrinks from here.
-        card.tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_MAX_SP);
         card.scrollContent.post(() -> {
-            if (fitTitle(card)) {
-                // The title changed size, so the description box's height is stale: wait for
-                // the next layout pass before measuring its overflow.
-                card.scrollContent.getViewTreeObserver().addOnPreDrawListener(
-                        new ViewTreeObserver.OnPreDrawListener() {
-                            @Override
-                            public boolean onPreDraw() {
-                                card.scrollContent.getViewTreeObserver().removeOnPreDrawListener(this);
-                                measureContentAndSchedule(card);
-                                return true;
-                            }
-                        });
-                card.tvTitle.requestLayout();
-            } else {
-                measureContentAndSchedule(card);
-            }
+            if (gen == slideGeneration) fitTitleAndSchedule(card, gen);
         });
     }
 
     /**
-     * Keeps the whole title visible and intact: it is never ellipsized or cut. If at full
-     * size the wrapped title would take more than {@link #TITLE_MAX_HEIGHT_FRACTION} of the
-     * card's content column (leaving too little room for the description), the font steps
-     * down until it fits, bottoming out at {@link #TITLE_MIN_SP}. Even at the minimum the
-     * full title still shows; the description box just gets less height and auto-scrolls.
+     * The department badge's logo loads in the background, so the badge row can get wider
+     * after the title was fitted beside it, leaving the title taller than planned and the
+     * description's scroll distance stale. When the row changes width, fit and measure again.
+     */
+    private void watchBadgeWidth(ItemLiveDisplayCardBinding card) {
+        card.rowBadges.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                                  oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (fittedBadgesWidth < 0 || right - left == fittedBadgesWidth) return;
+            int gen = slideGeneration;
+            v.post(() -> {
+                if (gen == slideGeneration && fittedBadgesWidth >= 0) fitTitleAndSchedule(card, gen);
+            });
+        });
+    }
+
+    /** Fits the title to the laid-out card, then measures the description and schedules the
+     *  next slide. Safe to call again for the same card: it replaces the pending slide change. */
+    private void fitTitleAndSchedule(ItemLiveDisplayCardBinding card, int gen) {
+        mainHandler.removeCallbacks(nextSlide);
+        fittedBadgesWidth = card.rowBadges.getWidth();
+        if (fitTitle(card)) {
+            // The title changed size or position, so the description box's height is stale:
+            // wait for the next layout pass before measuring its overflow.
+            card.scrollContent.getViewTreeObserver().addOnPreDrawListener(
+                    new ViewTreeObserver.OnPreDrawListener() {
+                        @Override
+                        public boolean onPreDraw() {
+                            card.scrollContent.getViewTreeObserver().removeOnPreDrawListener(this);
+                            if (gen == slideGeneration) {
+                                fittedBadgesWidth = card.rowBadges.getWidth();
+                                measureContentAndSchedule(card);
+                            }
+                            return true;
+                        }
+                    });
+            card.tvTitle.requestLayout();
+        } else {
+            measureContentAndSchedule(card);
+        }
+    }
+
+    /**
+     * Keeps the whole title visible and intact: it is never ellipsized or cut, and words are
+     * never split mid-word when that can be avoided. It picks the larger of:
+     * <ul>
+     *   <li>beside the badges (the compact default), or</li>
+     *   <li>on its own full-width line below them, which gives a long title about twice the
+     *       width,</li>
+     * </ul>
+     * at the largest size from {@link #TITLE_MAX_SP} down to {@link #TITLE_MIN_SP} where it
+     * takes at most {@link #TITLE_MAX_HEIGHT_FRACTION} of the content column and its longest
+     * word fits on one line. If neither fits, the title goes on its own line and shrinks
+     * (down to {@link #TITLE_FLOOR_SP}) until it fits above the author/date row, so it never
+     * runs into the footer or past the card's edge.
      *
-     * @return true if the title's text size was changed (so a relayout is pending)
+     * @return true if the title's size or position changed (so a relayout is pending)
      */
     private boolean fitTitle(ItemLiveDisplayCardBinding card) {
         TextView title = card.tvTitle;
         CharSequence text = title.getText();
-        int width = title.getWidth() - title.getTotalPaddingLeft() - title.getTotalPaddingRight();
         View column = (View) title.getParent();
+        int columnWidth = column.getWidth() - column.getPaddingLeft() - column.getPaddingRight();
         int columnHeight = column.getHeight() - column.getPaddingTop() - column.getPaddingBottom();
-        if (text == null || text.length() == 0 || width <= 0 || columnHeight <= 0) return false;
+        if (text == null || text.length() == 0 || columnWidth <= 0 || columnHeight <= 0) return false;
 
-        int maxHeight = (int) (columnHeight * TITLE_MAX_HEIGHT_FRACTION);
+        int badgesWidth = card.rowBadges.getWidth();
+        int badgesHeight = card.rowBadges.getHeight();
+        int inlineGap = dp(TITLE_INLINE_GAP_DP);
+        int stackedGap = dp(TITLE_STACKED_GAP_DP);
+        int textPadding = title.getTotalPaddingLeft() + title.getTotalPaddingRight();
+        int inlineWidth = columnWidth - badgesWidth - inlineGap - textPadding;
+        int stackedWidth = columnWidth - textPadding;
+
+        int preferredHeight = (int) (columnHeight * TITLE_MAX_HEIGHT_FRACTION);
+        // Everything below the header: description box margins, author/date row, progress bar.
+        ConstraintLayout.LayoutParams scrollLp = (ConstraintLayout.LayoutParams) card.scrollContent.getLayoutParams();
+        ConstraintLayout.LayoutParams metaLp = (ConstraintLayout.LayoutParams) card.rowMeta.getLayoutParams();
+        int footer = scrollLp.topMargin + scrollLp.bottomMargin
+                + card.rowMeta.getHeight() + metaLp.bottomMargin + card.progressSlide.getHeight();
+        int stackedHeader = badgesHeight + stackedGap;
+
+        float inlineSp = largestFittingSp(title, text, inlineWidth, preferredHeight, TITLE_MIN_SP, true);
+        float stackedSp = largestFittingSp(title, text, stackedWidth, preferredHeight - stackedHeader,
+                TITLE_MIN_SP, true);
+        boolean stacked;
+        float sp;
+        if (inlineSp > 0 && inlineSp >= stackedSp) {
+            stacked = false;
+            sp = inlineSp;
+        } else if (stackedSp > 0) {
+            stacked = true;
+            sp = stackedSp;
+        } else {
+            // Too long for the preferred share: give it whatever room is left above the
+            // footer, keeping words whole if any size allows it.
+            stacked = true;
+            int hardMax = columnHeight - footer - stackedHeader;
+            sp = largestFittingSp(title, text, stackedWidth, hardMax, TITLE_FLOOR_SP, true);
+            if (sp < 0) sp = largestFittingSp(title, text, stackedWidth, hardMax, TITLE_FLOOR_SP, false);
+            if (sp < 0) sp = TITLE_FLOOR_SP;
+        }
+
+        float px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, getResources().getDisplayMetrics());
+        boolean changed = stacked != titleStacked || Math.abs(title.getTextSize() - px) > 0.5f;
+        if (!changed) return false;
+        setTitleStacked(card, stacked);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        return true;
+    }
+
+    /**
+     * The largest whole sp from {@link #TITLE_MAX_SP} down to {@code minSp} at which
+     * {@code text}, wrapped to {@code width}, is at most {@code maxHeight} tall (and, with
+     * {@code wholeWords}, its longest word fits on one line); -1 if none does.
+     */
+    private float largestFittingSp(TextView title, CharSequence text, int width, int maxHeight,
+                                   float minSp, boolean wholeWords) {
+        if (width <= 0 || maxHeight <= 0) return -1;
         TextPaint paint = new TextPaint(title.getPaint());
-
-        float sp = TITLE_MAX_SP;
-        while (sp > TITLE_MIN_SP) {
+        String[] words = text.toString().trim().split("\\s+");
+        for (float sp = TITLE_MAX_SP; sp >= minSp; sp -= 1f) {
             paint.setTextSize(TypedValue.applyDimension(
                     TypedValue.COMPLEX_UNIT_SP, sp, getResources().getDisplayMetrics()));
+            if (wholeWords && longestWordWidth(paint, words) > width) continue;
             StaticLayout layout = StaticLayout.Builder
                     .obtain(text, 0, text.length(), paint, width)
                     .setBreakStrategy(title.getBreakStrategy())
@@ -346,18 +449,58 @@ public class LiveDisplayActivity extends BaseActivity<ActivityLiveDisplayBinding
                     .setLineSpacing(title.getLineSpacingExtra(), title.getLineSpacingMultiplier())
                     .setIncludePad(title.getIncludeFontPadding())
                     .build();
-            if (layout.getHeight() <= maxHeight) break;
-            sp -= 1f;
+            if (layout.getHeight() <= maxHeight) return sp;
         }
-        sp = Math.max(sp, TITLE_MIN_SP);
-        if (sp == TITLE_MAX_SP) return false;
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        return true;
+        return -1;
+    }
+
+    private static float longestWordWidth(TextPaint paint, String[] words) {
+        float widest = 0;
+        for (String word : words) widest = Math.max(widest, paint.measureText(word));
+        return widest;
+    }
+
+    /**
+     * Puts the title beside the badges (badges centred on it), or on its own full-width line
+     * below them. The barrier under both keeps the description below either way.
+     */
+    private void setTitleStacked(ItemLiveDisplayCardBinding card, boolean stacked) {
+        ConstraintLayout.LayoutParams title = (ConstraintLayout.LayoutParams) card.tvTitle.getLayoutParams();
+        ConstraintLayout.LayoutParams badges = (ConstraintLayout.LayoutParams) card.rowBadges.getLayoutParams();
+        int unset = ConstraintLayout.LayoutParams.UNSET;
+        int parent = ConstraintLayout.LayoutParams.PARENT_ID;
+        if (stacked) {
+            badges.topToTop = parent;
+            badges.bottomToBottom = unset;
+            title.startToEnd = unset;
+            title.startToStart = parent;
+            title.topToTop = unset;
+            title.topToBottom = R.id.row_badges;
+            title.setMarginStart(0);
+            title.topMargin = dp(TITLE_STACKED_GAP_DP);
+        } else {
+            badges.topToTop = R.id.tv_title;
+            badges.bottomToBottom = R.id.tv_title;
+            title.startToStart = unset;
+            title.startToEnd = R.id.row_badges;
+            title.topToBottom = unset;
+            title.topToTop = parent;
+            title.setMarginStart(dp(TITLE_INLINE_GAP_DP));
+            title.topMargin = 0;
+        }
+        card.rowBadges.setLayoutParams(badges);
+        card.tvTitle.setLayoutParams(title);
+        titleStacked = stacked;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     /** Measures whether the description overflows its box, starts the auto-scroll if so,
      *  and schedules the next slide after the resulting dwell time. */
     private void measureContentAndSchedule(ItemLiveDisplayCardBinding card) {
+        mainHandler.removeCallbacks(nextSlide); // never leave two slide changes queued
         if (scrollAnimator != null) scrollAnimator.cancel();
 
         int overflow = card.tvContent.getHeight() - card.scrollContent.getHeight();
@@ -377,10 +520,13 @@ public class LiveDisplayActivity extends BaseActivity<ActivityLiveDisplayBinding
         }
 
         restartTimer(card, dwellMs);
-        mainHandler.postDelayed(this::updateCard, dwellMs);
+        mainHandler.postDelayed(nextSlide, dwellMs);
     }
 
     private void showEmpty(ItemLiveDisplayCardBinding card, String message) {
+        // Drop any fit/measure still pending for the card that was showing.
+        slideGeneration++;
+        fittedBadgesWidth = -1;
         card.tvEmpty.setText(message);
         card.layoutEmpty.setVisibility(View.VISIBLE);
         card.layoutPopulated.setVisibility(View.GONE);

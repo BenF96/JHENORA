@@ -80,6 +80,8 @@ public final class Constants {
      *  client-filtered admin lists) — walked in chunks instead of one unbounded request. */
     public static final int BULK_FETCH_CHUNK_SIZE = 200;
     public static final int HOME_PREVIEW_COUNT = 5;
+    /** Longest announcement/event title allowed, so it always fits a Live Display card. */
+    public static final int MAX_TITLE_LENGTH = 150;
 
     // --- Image Processing ---
     public static final int IMAGE_QUALITY = 80;

@@ -38,14 +38,36 @@
                 android:paddingTop="14dp"
                 android:paddingBottom="12dp">
 
+                <!-- The title leads the card at full width so it gets as much room as possible,
+                     with the badges on a compact row below it.
+                     The title is NEVER truncated: no maxLines/ellipsize, and no hyphenation so
+                     words stay intact. LiveDisplayActivity#fitTitle shrinks a long title so the
+                     header still leaves room for the description. -->
+                <TextView
+                    android:id="@+id/tv_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:breakStrategy="balanced"
+                    android:fontFamily="@font/google_sans"
+                    android:hyphenationFrequency="none"
+                    android:textColor="@color/ld_on_surface"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <!-- Small badges under the title: post type, the poster's department, and
+                     "General" for campus-wide posts. -->
                 <LinearLayout
                     android:id="@+id/row_badges"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    app:layout_constraintBottom_toBottomOf="@id/tv_title"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="@id/tv_title">
+                    app:layout_constraintTop_toBottomOf="@id/tv_title">
 
                     <TextView
                         android:id="@+id/tv_type"
@@ -53,10 +75,10 @@
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_tag"
                         android:backgroundTint="@color/ld_primary"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
+                        android:paddingHorizontal="7dp"
+                        android:paddingVertical="2dp"
                         android:textColor="@color/white"
-                        android:textSize="11sp"
+                        android:textSize="9sp"
                         android:textStyle="bold" />
 
                     <!-- Always the poster's actual department (BSIT/BTLED/BSED) — every post has
@@ -66,12 +88,12 @@
                         android:id="@+id/tv_dept"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
+                        android:layout_marginStart="6dp"
                         android:background="@drawable/bg_tag"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
+                        android:paddingHorizontal="7dp"
+                        android:paddingVertical="2dp"
                         android:textColor="@color/m3_on_primary_container"
-                        android:textSize="11sp"
+                        android:textSize="9sp"
                         android:textStyle="bold" />
 
                     <!-- "General" scope indicator, shown alongside tv_dept only for
@@ -80,47 +102,17 @@
                         android:id="@+id/tv_scope"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
+                        android:layout_marginStart="6dp"
                         android:background="@drawable/bg_tag"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
+                        android:paddingHorizontal="7dp"
+                        android:paddingVertical="2dp"
                         android:text="General"
                         android:textColor="@color/m3_on_primary_container"
-                        android:textSize="11sp"
+                        android:textSize="9sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
 
                 </LinearLayout>
-
-                <!-- Title sits on the same line as the badges (a compact label row) so the
-                     description below gets most of the card's height. The title anchors the row
-                     (badges centre on it) so a multi-line title grows downward, and the barrier
-                     keeps the description below whichever of the two is taller.
-                     The title is NEVER truncated: no maxLines/ellipsize, and no hyphenation so
-                     words stay intact. LiveDisplayActivity#fitTitle shrinks a long title and, when
-                     it fits better, moves it to its own full-width line below the badges; these
-                     constraints are the default "beside the badges" placement. -->
-                <TextView
-                    android:id="@+id/tv_title"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:breakStrategy="balanced"
-                    android:fontFamily="@font/google_sans"
-                    android:hyphenationFrequency="none"
-                    android:textColor="@color/ld_on_surface"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toEndOf="@id/row_badges"
-                    app:layout_constraintTop_toTopOf="parent" />
-
-                <androidx.constraintlayout.widget.Barrier
-                    android:id="@+id/barrier_header"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:barrierDirection="bottom"
-                    app:constraint_referenced_ids="row_badges,tv_title" />
 
                 <!-- Unbounded-height text inside a fixed-height scroller: when the description
                      is too long to fit, LiveDisplayActivity auto-scrolls this instead of
@@ -129,14 +121,14 @@
                     android:id="@+id/scroll_content"
                     android:layout_width="0dp"
                     android:layout_height="0dp"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="10dp"
                     android:layout_marginBottom="8dp"
                     android:overScrollMode="never"
                     android:scrollbars="none"
                     app:layout_constraintBottom_toTopOf="@id/row_meta"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/barrier_header">
+                    app:layout_constraintTop_toBottomOf="@id/row_badges">
 
                     <!-- The description is the main content on the kiosk and fills the card. -->
                     <TextView

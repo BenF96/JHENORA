@@ -81,7 +81,7 @@ create table if not exists public.users (
     organization_description  text,
     organization_id           text,
 
-    -- staff-only (admin-created; see add_staff_accounts.sql): the admin-typed title
+    -- staff-only (admin-created; see migrations/20261218000003_add_staff_accounts.sql): the admin-typed title
     -- (e.g. Registrar) and whether this staff account may post
     position                  text,
     staff_can_post            boolean not null default false
@@ -638,7 +638,7 @@ create policy "campusmate_authenticated_delete"
                 or public.is_admin()));
 
 -- ============================================================
--- post_views: view counts for announcements and events (see add_post_views.sql).
+-- post_views: view counts for announcements and events (see migrations/20261218000002_add_post_views.sql).
 -- Counts are read through the view_count computed column (select=*,view_count), not stored
 -- on the post rows, so recording a view never fires the author's realtime notifications.
 -- ============================================================
@@ -753,7 +753,7 @@ grant execute on function public.record_post_view(text, uuid) to authenticated;
 
 -- ============================================================
 -- user_activity: admin activity log of logins, logouts and post views
--- (see add_user_activity.sql). Replaces record_post_view above with the version that
+-- (see migrations/20261218000004_add_user_activity.sql). Replaces record_post_view above with the version that
 -- also logs the view and doesn't count admins as viewers.
 -- ============================================================
 create table if not exists public.user_activity (
@@ -869,7 +869,7 @@ begin
 end;
 $$;
 
--- record_post_view (from add_post_views.sql), now also writing the activity log and no
+-- record_post_view (from migrations/20261218000002_add_post_views.sql), now also writing the activity log and no
 -- longer counting admins (who open posts to moderate them) as viewers.
 create or replace function public.record_post_view(p_post_type text, p_post_id uuid)
 returns bigint
@@ -909,7 +909,7 @@ grant execute on function public.log_view_activity(text, uuid) to authenticated;
 grant execute on function public.record_post_view(text, uuid) to authenticated;
 
 -- ============================================================
--- Realtime: tables the app listens to for live screens (see enable_realtime.sql)
+-- Realtime: tables the app listens to for live screens (see migrations/20261218000005_enable_realtime.sql)
 -- ============================================================
 do $$
 declare

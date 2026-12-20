@@ -5,7 +5,7 @@ import com.google.gson.annotations.SerializedName;
 /**
  * One entry of the admin activity log ({@code user_activity}): a login, logout or post view,
  * with the person's profile embedded. Written only by server functions; see
- * supabase/add_user_activity.sql.
+ * supabase/migrations/20261218000004_add_user_activity.sql.
  */
 public class UserActivity {
 

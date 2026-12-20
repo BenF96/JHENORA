@@ -28,7 +28,7 @@ import retrofit2.http.QueryMap;
 
 public interface SupabaseApi {
 
-    /** Post columns plus the server-computed {@code view_count} (see add_post_views.sql). */
+    /** Post columns plus the server-computed {@code view_count} (see supabase/migrations/20261218000002_add_post_views.sql). */
     String SELECT_POSTS_WITH_VIEWS = "*,view_count";
 
     // Announcements

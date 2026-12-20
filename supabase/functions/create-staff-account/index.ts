@@ -12,7 +12,7 @@
 //   "faculty"       -> role 'faculty'; the title is stored as their profession
 // Accounts are created already approved (an admin made them) with the email confirmed.
 //
-// Requires supabase/add_staff_accounts.sql to have been run first.
+// Requires supabase/migrations/20261218000003_add_staff_accounts.sql to have been run first.
 // Deploy (with default JWT verification, do NOT pass --no-verify-jwt):
 //   supabase functions deploy create-staff-account
 //

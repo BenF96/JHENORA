@@ -13,3 +13,5 @@
 .externalNativeBuild
 .cxx
 local.properties
+# Supabase CLI cache (project link, version check)
+supabase/.temp/

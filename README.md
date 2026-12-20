@@ -76,7 +76,8 @@ app/src/main/java/com/campus/campusmate/
 
 supabase/
 ├── schema.sql       Full database schema, RLS policies and storage bucket
-├── *.sql            Incremental migrations for existing projects
+├── migrations/      Migrations applied to the live project, tracked by the Supabase CLI
+├── *.sql            Older one-off migrations (run by hand in the SQL Editor)
 └── functions/       Edge Functions (create-display-account, delete-user)
 ```
 
@@ -106,7 +107,17 @@ supabase/
    ```
    After that, the admin can create Live Display accounts from the dashboard.
 
-The other `.sql` files in `supabase/` are migrations for projects created from an older schema. A fresh project only needs `schema.sql`.
+A fresh project only needs `schema.sql`; it already includes everything in the migrations.
+
+**Updating an existing project.** Changes are added as migrations in `supabase/migrations/`, named `<timestamp>_<name>.sql`, and applied with the Supabase CLI, which records each one in the project's migration history so it only ever runs once:
+
+```sh
+supabase link --project-ref <your-project-ref>
+supabase db push --dry-run   # lists the migrations that would run
+supabase db push
+```
+
+The loose `.sql` files directly in `supabase/` are older migrations from before this, run by hand in the SQL Editor; they aren't in the migration history.
 
 ### 2. Point the app at your project
 

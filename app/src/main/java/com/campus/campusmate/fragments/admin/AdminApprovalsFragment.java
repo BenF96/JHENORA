@@ -11,17 +11,23 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.campus.campusmate.R;
+import com.campus.campusmate.activities.FullScreenImageActivity;
 import com.campus.campusmate.adapters.ApprovalAdapter;
+import com.campus.campusmate.databinding.DialogReviewUserBinding;
 import com.campus.campusmate.databinding.FragmentAdminApprovalsBinding;
 import com.campus.campusmate.models.Announcement;
 import com.campus.campusmate.models.Event;
 import com.campus.campusmate.models.User;
 import com.campus.campusmate.utils.Constants;
 import com.campus.campusmate.utils.SessionManager;
+import com.campus.campusmate.utils.SupabaseStorage;
 import com.campus.campusmate.utils.UiUtils;
 import com.campus.campusmate.viewmodels.AdminViewModel;
 import com.campus.campusmate.viewmodels.AnnouncementViewModel;
@@ -106,6 +112,10 @@ public class AdminApprovalsFragment extends Fragment {
 
             @Override
             public void onView(Object item) {
+                if (item instanceof User) {
+                    showUserReview((User) item);
+                    return;
+                }
                 Intent intent;
                 if (item instanceof Event) {
                     intent = new Intent(requireContext(),
@@ -226,6 +236,68 @@ public class AdminApprovalsFragment extends Fragment {
         if (item instanceof Event) return ((Event) item).getCreatedAt();
         if (item instanceof User) return ((User) item).getCreatedAt();
         return ((Announcement) item).getCreatedAt();
+    }
+
+    /** Registration details plus, for students, the school ID to check them against. */
+    private void showUserReview(User user) {
+        DialogReviewUserBinding d = DialogReviewUserBinding.inflate(getLayoutInflater());
+        String name = user.getFullName().isEmpty() ? user.getEmail() : user.getFullName();
+
+        List<String> details = new ArrayList<>();
+        details.add(user.getEmail());
+        details.add(getString(R.string.user_detail_role, user.getDisplayRole()));
+        addDetail(details, R.string.user_detail_department, user.getDepartment());
+        addDetail(details, R.string.user_detail_year, user.getYearLevel());
+        addDetail(details, R.string.user_detail_block, user.getBlock());
+        addDetail(details, R.string.user_detail_profession, user.getProfession());
+        d.tvDetails.setText(android.text.TextUtils.join("\n", details));
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(name)
+                .setView(d.getRoot())
+                .setPositiveButton(R.string.btn_approve, (x, w) -> confirmApprove(user))
+                .setNegativeButton(R.string.btn_reject, (x, w) -> showRejectDialog(user))
+                .setNeutralButton(R.string.btn_close, null)
+                .create();
+        dialog.show();
+
+        if (!user.isStudent()) {
+            d.layoutId.setVisibility(View.GONE);
+        } else if (!user.hasIdImage()) {
+            // Registered from an app version without ID upload.
+            d.frameId.setVisibility(View.GONE);
+            d.tvIdMessage.setText(R.string.student_id_none);
+        } else {
+            loadStudentId(user, name, d, dialog);
+        }
+    }
+
+    private void loadStudentId(User user, String name, DialogReviewUserBinding d, AlertDialog dialog) {
+        SupabaseStorage.downloadStudentId(requireContext().getApplicationContext(), user.getIdImagePath(),
+                new SupabaseStorage.BytesCallback() {
+                    @Override
+                    public void onSuccess(byte[] bytes) {
+                        if (!isAdded() || !dialog.isShowing()) return;
+                        d.progressId.setVisibility(View.GONE);
+                        // Memory only: IDs shouldn't be saved on the admin's device.
+                        Glide.with(AdminApprovalsFragment.this).load(bytes)
+                                .diskCacheStrategy(DiskCacheStrategy.NONE).fitCenter().into(d.ivId);
+                        d.frameId.setContentDescription(getString(R.string.student_id_of, name));
+                        d.frameId.setOnClickListener(v ->
+                                FullScreenImageActivity.startStudentId(requireContext(), user.getIdImagePath()));
+                    }
+
+                    @Override
+                    public void onFailure(String errorMessage) {
+                        if (!isAdded() || !dialog.isShowing()) return;
+                        d.frameId.setVisibility(View.GONE);
+                        d.tvIdMessage.setText(R.string.student_id_load_failed);
+                    }
+                });
+    }
+
+    private void addDetail(List<String> details, int format, @Nullable String value) {
+        if (value != null && !value.isEmpty()) details.add(getString(format, value));
     }
 
     private void confirmApprove(Object item) {

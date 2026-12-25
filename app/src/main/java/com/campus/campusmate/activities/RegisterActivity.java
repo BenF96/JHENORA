@@ -1,11 +1,20 @@
 package com.campus.campusmate.activities;
 
+import android.content.ActivityNotFoundException;
 import android.graphics.Color;
+import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.FileProvider;
 import androidx.lifecycle.ViewModelProvider;
+
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
 
 import com.campus.campusmate.R;
 import com.campus.campusmate.base.BaseActivity;
@@ -13,11 +22,25 @@ import com.campus.campusmate.databinding.ActivityRegisterBinding;
 import com.campus.campusmate.models.User;
 import com.campus.campusmate.utils.UiUtils;
 import com.campus.campusmate.viewmodels.AuthViewModel;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import java.io.File;
 
 public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
 
     private AuthViewModel viewModel;
     private String selectedRole = User.ROLE_STUDENT;
+
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickIdImage = registerForActivityResult(
+            new ActivityResultContracts.PickVisualMedia(), this::attachId);
+
+    private final ActivityResultLauncher<String[]> pickIdFile = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), this::attachId);
+
+    private final ActivityResultLauncher<Uri> takeIdPhoto = registerForActivityResult(
+            new ActivityResultContracts.TakePicture(), saved -> {
+                if (Boolean.TRUE.equals(saved)) attachId(idCaptureUri());
+            });
 
     @Override
     protected ActivityRegisterBinding inflateBinding(LayoutInflater inflater) {
@@ -67,11 +90,68 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
         binding.btnFaculty.setTextColor(isStudent ? getColor(R.color.text_secondary) : getColor(R.color.text_primary));
     }
 
+    private void showIdOptions() {
+        String[] options = {
+                getString(R.string.student_id_camera),
+                getString(R.string.student_id_gallery),
+                getString(R.string.student_id_file)};
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.student_id_title)
+                .setItems(options, (dialog, which) -> {
+                    try {
+                        if (which == 0) {
+                            idCaptureFile().getParentFile().mkdirs();
+                            takeIdPhoto.launch(idCaptureUri());
+                        } else if (which == 1) {
+                            pickIdImage.launch(new PickVisualMediaRequest.Builder()
+                                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                                    .build());
+                        } else {
+                            pickIdFile.launch(new String[]{"image/*", "application/pdf"});
+                        }
+                    } catch (ActivityNotFoundException e) {
+                        showSnackbar(getString(which == 0
+                                ? R.string.profile_photo_camera_unavailable
+                                : R.string.student_id_no_picker));
+                    }
+                })
+                .show();
+    }
+
+    /** Fixed location, so the result still resolves if the app is killed while the camera is open. */
+    private File idCaptureFile() {
+        return new File(new File(getCacheDir(), "camera"), "student_id_capture.jpg");
+    }
+
+    private Uri idCaptureUri() {
+        return FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", idCaptureFile());
+    }
+
+    private void attachId(Uri uri) {
+        if (uri == null) return;
+        // Don't leave a photo of someone's ID behind in the cache once it has been read.
+        File capture = idCaptureFile();
+        viewModel.attachStudentId(uri, () -> capture.delete());
+    }
+
+    private void showAttachedId(byte[] image) {
+        boolean attached = image != null;
+        binding.ivStudentId.setVisibility(attached ? View.VISIBLE : View.GONE);
+        binding.btnAttachId.setText(attached ? R.string.student_id_change : R.string.student_id_attach);
+        if (attached) {
+            Glide.with(this).load(image).diskCacheStrategy(DiskCacheStrategy.NONE)
+                    .fitCenter().into(binding.ivStudentId);
+        }
+    }
+
     @Override
     protected void setupObservers() {
+        viewModel.studentIdImage.observe(this, this::showAttachedId);
+
         viewModel.isLoading.observe(this, loading -> {
             binding.progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
             binding.btnRegister.setEnabled(!loading);
+            binding.btnAttachId.setEnabled(!loading);
         });
 
         viewModel.registerSuccess.observe(this, success -> {
@@ -89,6 +169,7 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
 
     private void setupListeners() {
         binding.btnRegister.setOnClickListener(v -> attemptRegister());
+        binding.btnAttachId.setOnClickListener(v -> showIdOptions());
         binding.tvLogin.setOnClickListener(v -> finish());
         binding.btnBack.setOnClickListener(v -> onBackPressed());
     }
@@ -127,6 +208,10 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
             String block = binding.etBlock.getText().toString().trim();
             if (year.isEmpty()) {
                 UiUtils.showToast(this, "Year required");
+                return;
+            }
+            if (viewModel.studentIdImage.getValue() == null) {
+                UiUtils.showToast(this, getString(R.string.student_id_required));
                 return;
             }
             user.setYearLevel(year);

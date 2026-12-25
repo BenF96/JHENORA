@@ -123,6 +123,10 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  // Remove the school ID they registered with; storage files aren't covered by the cascade.
+  const { error: idError } = await admin.storage.from("student-ids").remove([`${uid}/school_id.jpg`]);
+  if (idError) console.error("Could not remove school ID:", idError.message);
+
   // 6. Audit trail (service role bypasses the insert-own RLS policy).
   await admin.from("audit_logs").insert({
     user_id: callerId,

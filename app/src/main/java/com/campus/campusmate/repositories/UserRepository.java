@@ -23,6 +23,7 @@ import com.campus.campusmate.models.UserActivity;
 import com.campus.campusmate.utils.InputSanitizer;
 import com.campus.campusmate.utils.SessionManager;
 import com.campus.campusmate.utils.SupabaseManager;
+import com.campus.campusmate.utils.SupabaseStorage;
 
 import timber.log.Timber;
 
@@ -37,6 +38,7 @@ import retrofit2.Response;
 public class UserRepository extends BaseRepository {
 
     private static UserRepository instance;
+    private Context appContext;
 
     private UserRepository() {}
 
@@ -48,13 +50,19 @@ public class UserRepository extends BaseRepository {
     @Override
     public void init(Context context) {
         super.init(context);
+        appContext = context.getApplicationContext();
     }
 
     // --- Authentication ---
 
-    public void registerUser(String email, String password, User userModel, OnCompleteListener listener) {
+    /**
+     * Creates the login, uploads the school ID, then creates the pending profile.
+     *
+     * @param idImage JPEG of the student's school ID, or null for faculty
+     */
+    public void registerUser(String email, String password, User userModel, @Nullable byte[] idImage,
+                             OnCompleteListener listener) {
         String sanitizedEmail = InputSanitizer.sanitizeEmail(email);
-        long now = System.currentTimeMillis();
 
         // Ensure no stale session interferes with the sign-up call.
         session.saveTokens(null, null);
@@ -75,69 +83,138 @@ public class UserRepository extends BaseRepository {
                     Timber.e("Auth sign-up FAILED " + response.code() + ": " + errorBody);
 
                     if (response.code() == 422 || errorBody.toLowerCase(java.util.Locale.ROOT).contains("already registered")) {
-                        listener.onError("Email address is already registered");
+                        resumeRegistration(sanitizedEmail, password, userModel, idImage, listener);
                     } else {
                         listener.onError("Registration failed: " + errorBody);
                     }
                     return;
                 }
 
-                AuthResponse auth = response.body();
-                String uid = auth.getEffectiveUid();
-                // The profile insert below is authenticated as the new user (the
-                // users_insert_self RLS policy requires auth.uid() = uid), so the
-                // session must be saved before making that call.
+                completeRegistration(response.body(), sanitizedEmail, userModel, idImage, listener);
+            }
+
+            @Override
+            public void onFailure(Call<AuthResponse> call, Throwable t) {
+                listener.onError(t.getMessage());
+            }
+        });
+    }
+
+    /**
+     * The email already has a login. If it belongs to this person (same password) but has no
+     * profile, an earlier attempt stopped partway, e.g. the connection dropped during the ID
+     * upload: finish it, since otherwise that email could never register or sign in.
+     */
+    private void resumeRegistration(String email, String password, User userModel,
+                                    @Nullable byte[] idImage, OnCompleteListener listener) {
+        String alreadyRegistered = "Email address is already registered";
+        enqueue(authApi.signIn("password", new AuthRequest(email, password)), new OnResult<AuthResponse>() {
+            @Override
+            public void onSuccess(AuthResponse auth) {
+                if (auth == null || !auth.isSuccess()) {
+                    listener.onError(alreadyRegistered);
+                    return;
+                }
                 session.saveTokens(auth.accessToken, auth.refreshToken);
-
-                Map<String, Object> userData = new HashMap<>();
-                userData.put("uid", uid);
-                userData.put("email", sanitizedEmail);
-                userData.put("role", userModel.getRole());
-                userData.put("first_name", userModel.getFirstName());
-                userData.put("middle_name", userModel.getMiddleName());
-                userData.put("last_name", userModel.getLastName());
-                userData.put("department", userModel.getDepartment());
-                userData.put("status", User.STATUS_PENDING);
-                userData.put("email_verified", false);
-                userData.put("created_at", now);
-                userData.put("block", userModel.getBlock());
-                userData.put("year_level", userModel.getYearLevel());
-                userData.put("address", userModel.getAddress());
-                userData.put("profession", userModel.getProfession());
-                userData.put("organization_name", userModel.getOrganizationName());
-                userData.put("organization_description", userModel.getOrganizationDescription());
-                userData.put("organization_id", userModel.getOrganizationId());
-
-                dataApi.insertUserMap(userData, "return=minimal").enqueue(new Callback<Void>() {
+                Map<String, String> filter = new HashMap<>();
+                filter.put("uid", "eq." + auth.getEffectiveUid());
+                enqueue(dataApi.getUsers(filter), new OnResult<List<User>>() {
                     @Override
-                    public void onResponse(Call<Void> call, Response<Void> response) {
-                        if (response.isSuccessful()) {
-                            logAudit(uid, sanitizedEmail, AuditLog.ACTION_CREATE,
-                                    AuditLog.TARGET_USER, uid, "User registered");
-                            listener.onSuccess();
+                    public void onSuccess(List<User> profiles) {
+                        if (profiles != null && profiles.isEmpty()) {
+                            completeRegistration(auth, email, userModel, idImage, listener);
                         } else {
-                            String errorBody = "No details";
-                            try {
-                                if (response.errorBody() != null) errorBody = response.errorBody().string();
-                            } catch (Exception e) {
-                                Timber.e(e, "Failed to read profile-insert error body");
-                            }
-                            Timber.e("Profile insert FAILED " + response.code() + ": " + errorBody);
                             session.saveTokens(null, null);
-                            listener.onError("Registration failed: " + errorBody);
+                            listener.onError(alreadyRegistered);
                         }
                     }
 
                     @Override
-                    public void onFailure(Call<Void> call, Throwable t) {
+                    public void onError(String message) {
                         session.saveTokens(null, null);
-                        listener.onError(t.getMessage());
+                        listener.onError(message);
                     }
                 });
             }
 
             @Override
-            public void onFailure(Call<AuthResponse> call, Throwable t) {
+            public void onError(String message) {
+                listener.onError(alreadyRegistered);
+            }
+        });
+    }
+
+    /** Uploads the school ID (if any) as the newly created login, then creates its profile. */
+    private void completeRegistration(AuthResponse auth, String email, User userModel,
+                                      @Nullable byte[] idImage, OnCompleteListener listener) {
+        String uid = auth.getEffectiveUid();
+        // The upload and profile insert are authenticated as the new user (the storage and
+        // users_insert_self RLS policies check auth.uid()), so the session must be saved first.
+        session.saveTokens(auth.accessToken, auth.refreshToken);
+        if (idImage == null) {
+            insertProfile(uid, email, userModel, null, listener);
+            return;
+        }
+        SupabaseStorage.uploadStudentId(appContext, idImage, uid, new SupabaseStorage.UploadCallback() {
+            @Override
+            public void onSuccess(String path) {
+                insertProfile(uid, email, userModel, path, listener);
+            }
+
+            @Override
+            public void onFailure(String errorMessage) {
+                Timber.e("School ID upload FAILED: %s", errorMessage);
+                session.saveTokens(null, null);
+                listener.onError("Couldn't upload your ID. Check your connection and try again.");
+            }
+        });
+    }
+
+    private void insertProfile(String uid, String email, User userModel, @Nullable String idImagePath,
+                               OnCompleteListener listener) {
+        Map<String, Object> userData = new HashMap<>();
+        userData.put("uid", uid);
+        userData.put("email", email);
+        userData.put("role", userModel.getRole());
+        userData.put("first_name", userModel.getFirstName());
+        userData.put("middle_name", userModel.getMiddleName());
+        userData.put("last_name", userModel.getLastName());
+        userData.put("department", userModel.getDepartment());
+        userData.put("status", User.STATUS_PENDING);
+        userData.put("email_verified", false);
+        userData.put("created_at", System.currentTimeMillis());
+        userData.put("block", userModel.getBlock());
+        userData.put("year_level", userModel.getYearLevel());
+        userData.put("address", userModel.getAddress());
+        userData.put("profession", userModel.getProfession());
+        userData.put("organization_name", userModel.getOrganizationName());
+        userData.put("organization_description", userModel.getOrganizationDescription());
+        userData.put("organization_id", userModel.getOrganizationId());
+        userData.put("id_image_path", idImagePath);
+
+        dataApi.insertUserMap(userData, "return=minimal").enqueue(new Callback<Void>() {
+            @Override
+            public void onResponse(Call<Void> call, Response<Void> response) {
+                if (response.isSuccessful()) {
+                    logAudit(uid, email, AuditLog.ACTION_CREATE,
+                            AuditLog.TARGET_USER, uid, "User registered");
+                    listener.onSuccess();
+                } else {
+                    String errorBody = "No details";
+                    try {
+                        if (response.errorBody() != null) errorBody = response.errorBody().string();
+                    } catch (Exception e) {
+                        Timber.e(e, "Failed to read profile-insert error body");
+                    }
+                    Timber.e("Profile insert FAILED " + response.code() + ": " + errorBody);
+                    session.saveTokens(null, null);
+                    listener.onError("Registration failed: " + errorBody);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Void> call, Throwable t) {
+                session.saveTokens(null, null);
                 listener.onError(t.getMessage());
             }
         });

@@ -74,7 +74,7 @@ Welcome (splash/intro/login/register) · Home (feed + quick access) · Announcem
 
 - Login: email + password
 - Faculty registration fields: firstname, middlename, lastname, email, password, department, role (Faculty), profession
-- Student registration fields: firstname, middlename, lastname, email, password, department, address, block, year
+- Student registration fields: firstname, middlename, lastname, email, password, department, address, block, year, school ID (photo or PDF, stored in the private `student-ids` bucket; admins review it before approving)
 - Every new registration starts with status **pending verification**
 
 ## Content Forms

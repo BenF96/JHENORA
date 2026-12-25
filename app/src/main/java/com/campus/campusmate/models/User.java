@@ -65,6 +65,10 @@ public class User {
     @SerializedName("address")
     private String address;
 
+    /** Path of the school ID photo in the private student-ids bucket; null if none was attached. */
+    @SerializedName("id_image_path")
+    private String idImagePath;
+
     @SerializedName("profession")
     private String profession;
 
@@ -152,6 +156,9 @@ public class User {
     public void setYearLevel(String yearLevel) { this.yearLevel = yearLevel; }
     public String getAddress() { return address; }
     public void setAddress(String address) { this.address = address; }
+    public String getIdImagePath() { return idImagePath; }
+    public void setIdImagePath(String idImagePath) { this.idImagePath = idImagePath; }
+    public boolean hasIdImage() { return idImagePath != null && !idImagePath.isEmpty(); }
     public String getProfession() { return profession; }
     public void setProfession(String profession) { this.profession = profession; }
     public String getOrganizationName() { return organizationName; }

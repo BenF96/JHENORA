@@ -332,6 +332,13 @@
     <string name="student_id_camera">Take a photo</string>
     <string name="student_id_gallery">Choose from gallery</string>
     <string name="student_id_file">Choose a file (image or PDF)</string>
+    <string name="id_camera_hint">Place your ID inside the frame</string>
+    <string name="id_camera_flash">Flashlight</string>
+    <string name="id_camera_rotate_frame">Switch between a wide and a tall ID</string>
+    <string name="id_camera_failed">Couldn\'t take the photo. Please try again.</string>
+    <string name="id_camera_unavailable">Couldn\'t open the camera. Choose a photo or file instead.</string>
+    <string name="camera_permission_needed">Allow camera access to take a photo</string>
+    <string name="camera_permission_settings">Settings</string>
     <string name="student_id_no_picker">No app available to choose a file</string>
     <string name="student_id_required">Please attach your school ID</string>
     <string name="student_id_preview">Your attached school ID</string>

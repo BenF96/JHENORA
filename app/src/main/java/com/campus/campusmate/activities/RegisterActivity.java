@@ -1,6 +1,8 @@
 package com.campus.campusmate.activities;
 
+import android.Manifest;
 import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.view.LayoutInflater;
@@ -10,7 +12,6 @@ import android.widget.ArrayAdapter;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.core.content.FileProvider;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
@@ -37,9 +38,18 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
     private final ActivityResultLauncher<String[]> pickIdFile = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(), this::attachId);
 
-    private final ActivityResultLauncher<Uri> takeIdPhoto = registerForActivityResult(
-            new ActivityResultContracts.TakePicture(), saved -> {
-                if (Boolean.TRUE.equals(saved)) attachId(idCaptureUri());
+    private final ActivityResultLauncher<Intent> takeIdPhoto = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    attachId(Uri.fromFile(IdCameraActivity.captureFile(this)));
+                }
+            });
+
+    /** Returns granted straight away when the permission is already held. */
+    private final ActivityResultLauncher<String> requestCamera = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) takeIdPhoto.launch(new Intent(this, IdCameraActivity.class));
+                else UiUtils.showCameraPermissionNeeded(binding.getRoot());
             });
 
     @Override
@@ -100,8 +110,7 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
                 .setItems(options, (dialog, which) -> {
                     try {
                         if (which == 0) {
-                            idCaptureFile().getParentFile().mkdirs();
-                            takeIdPhoto.launch(idCaptureUri());
+                            requestCamera.launch(Manifest.permission.CAMERA);
                         } else if (which == 1) {
                             pickIdImage.launch(new PickVisualMediaRequest.Builder()
                                     .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
@@ -110,27 +119,16 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
                             pickIdFile.launch(new String[]{"image/*", "application/pdf"});
                         }
                     } catch (ActivityNotFoundException e) {
-                        showSnackbar(getString(which == 0
-                                ? R.string.profile_photo_camera_unavailable
-                                : R.string.student_id_no_picker));
+                        showSnackbar(getString(R.string.student_id_no_picker));
                     }
                 })
                 .show();
     }
 
-    /** Fixed location, so the result still resolves if the app is killed while the camera is open. */
-    private File idCaptureFile() {
-        return new File(new File(getCacheDir(), "camera"), "student_id_capture.jpg");
-    }
-
-    private Uri idCaptureUri() {
-        return FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", idCaptureFile());
-    }
-
     private void attachId(Uri uri) {
         if (uri == null) return;
         // Don't leave a photo of someone's ID behind in the cache once it has been read.
-        File capture = idCaptureFile();
+        File capture = IdCameraActivity.captureFile(this);
         viewModel.attachStudentId(uri, () -> capture.delete());
     }
 

@@ -325,6 +325,11 @@ public class AdminUsersFragment extends Fragment {
         if (!user.isAdmin() && !isSelf) {
             builder.setPositiveButton(R.string.user_delete, (d, w) -> confirmDelete(user));
         }
+        if (user.hasIdImage()) {
+            builder.setNeutralButton(R.string.student_id_view, (d, w) ->
+                    com.campus.campusmate.activities.FullScreenImageActivity.startStudentId(
+                            requireContext(), user.getIdImagePath()));
+        }
         builder.show();
     }
 

@@ -1,6 +1,7 @@
 package com.campus.campusmate.viewmodels;
 
 import android.app.Application;
+import android.net.Uri;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
@@ -11,6 +12,7 @@ import com.campus.campusmate.repositories.UserRepository;
 import com.campus.campusmate.services.LiveUpdates;
 import com.campus.campusmate.services.RealtimeService;
 import com.campus.campusmate.utils.SessionManager;
+import com.campus.campusmate.utils.SupabaseStorage;
 
 public class AuthViewModel extends BaseViewModel {
 
@@ -20,6 +22,8 @@ public class AuthViewModel extends BaseViewModel {
     public final MutableLiveData<Boolean> loginSuccess = new MutableLiveData<>();
     public final MutableLiveData<Boolean> registerSuccess = new MutableLiveData<>();
     public final MutableLiveData<User> currentUser = new MutableLiveData<>();
+    /** The school ID attached to the registration form, as a JPEG ready to upload; null if none. */
+    public final MutableLiveData<byte[]> studentIdImage = new MutableLiveData<>();
 
     public AuthViewModel(@NonNull Application application) {
         super(application);
@@ -48,10 +52,33 @@ public class AuthViewModel extends BaseViewModel {
         });
     }
 
+    /**
+     * Reads the picked ID (image or PDF) into {@link #studentIdImage}, so an unreadable file is
+     * reported on the form rather than after the account has been created.
+     */
+    public void attachStudentId(Uri uri, Runnable onDone) {
+        setLoading(true);
+        SupabaseStorage.prepareStudentId(getApplication(), uri, new SupabaseStorage.BytesCallback() {
+            @Override
+            public void onSuccess(byte[] bytes) {
+                studentIdImage.setValue(bytes);
+                setLoading(false);
+                onDone.run();
+            }
+
+            @Override
+            public void onFailure(String errorMessage) {
+                setError(errorMessage);
+                onDone.run();
+            }
+        });
+    }
+
+    /** Registers a student with the ID attached through {@link #attachStudentId}. */
     public void registerStudent(String email, String password, User user) {
         setLoading(true);
         user.setRole(User.ROLE_STUDENT);
-        userRepo.registerUser(email, password, user, new UserRepository.OnCompleteListener() {
+        userRepo.registerUser(email, password, user, studentIdImage.getValue(), new UserRepository.OnCompleteListener() {
             @Override
             public void onSuccess() {
                 setLoading(false);
@@ -68,7 +95,7 @@ public class AuthViewModel extends BaseViewModel {
     public void registerFaculty(String email, String password, User user) {
         setLoading(true);
         user.setRole(User.ROLE_FACULTY);
-        userRepo.registerUser(email, password, user, new UserRepository.OnCompleteListener() {
+        userRepo.registerUser(email, password, user, null, new UserRepository.OnCompleteListener() {
             @Override
             public void onSuccess() {
                 setLoading(false);

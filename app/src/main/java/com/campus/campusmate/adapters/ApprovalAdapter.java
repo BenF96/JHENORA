@@ -70,7 +70,7 @@ public class ApprovalAdapter extends RecyclerView.Adapter<ApprovalAdapter.ViewHo
         private final TextView tvType;
         private final View btnApprove;
         private final View btnReject;
-        private final View btnView;
+        private final TextView btnView;
         private final ImageView ivThumbnail;
 
         ViewHolder(@NonNull View itemView) {
@@ -140,7 +140,8 @@ public class ApprovalAdapter extends RecyclerView.Adapter<ApprovalAdapter.ViewHo
                 tvType.setTextColor(context.getColor(R.color.white));
             }
 
-            if (btnView != null) btnView.setVisibility(isUser ? View.GONE : View.VISIBLE);
+            // For accounts this opens the registration details and the attached school ID.
+            if (btnView != null) btnView.setText(isUser ? R.string.user_review : R.string.btn_view);
 
             if (ivThumbnail != null) {
                 if (imageUrl != null && !imageUrl.isEmpty()) {

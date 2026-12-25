@@ -108,6 +108,7 @@
     <string name="btn_delete">Delete</string>
     <string name="btn_edit">Edit</string>
     <string name="btn_approve">Approve</string>
+    <string name="btn_view">View</string>
     <string name="btn_reject">Reject</string>
     <string name="btn_update">Update</string>
     <string name="btn_add_image">Add Image</string>
@@ -322,6 +323,27 @@
     <string name="user_delete_message">This permanently removes their login and profile, along with every announcement and event they posted. If they lead an organization, it will be left without a leader. This can\'t be undone.</string>
     <string name="user_detail_role">Role: %1$s</string>
     <string name="user_detail_department">Department: %1$s</string>
+
+    <!-- Student school ID (registration and admin review) -->
+    <string name="student_id_title">School ID</string>
+    <string name="student_id_help">Attach a clear photo or PDF (first page) of your student ID. Only admins can see it, to verify your account.</string>
+    <string name="student_id_attach">Attach your ID</string>
+    <string name="student_id_change">Change ID</string>
+    <string name="student_id_camera">Take a photo</string>
+    <string name="student_id_gallery">Choose from gallery</string>
+    <string name="student_id_file">Choose a file (image or PDF)</string>
+    <string name="student_id_no_picker">No app available to choose a file</string>
+    <string name="student_id_required">Please attach your school ID</string>
+    <string name="student_id_preview">Your attached school ID</string>
+    <string name="student_id_view">View ID</string>
+    <string name="student_id_of">School ID of %1$s. Tap to enlarge.</string>
+    <string name="student_id_tap_hint">Tap the ID to enlarge it</string>
+    <string name="student_id_none">No ID attached</string>
+    <string name="student_id_load_failed">Couldn\'t load the ID. Close and try again.</string>
+    <string name="user_review">Review</string>
+    <string name="user_detail_year">Year: %1$s</string>
+    <string name="user_detail_block">Block: %1$s</string>
+    <string name="user_detail_profession">Profession: %1$s</string>
 
     <!-- Profile photo -->
     <string name="profile_photo_change">Change profile photo</string>

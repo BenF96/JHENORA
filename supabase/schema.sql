@@ -72,6 +72,8 @@ create table if not exists public.users (
     block                     text,
     year_level                text check (year_level in ('1st Year','2nd Year','3rd Year','4th Year')),
     address                   text,
+    -- school ID photo in the private student-ids bucket (see migrations/20261225000001_add_student_id_upload.sql)
+    id_image_path             text,
 
     -- faculty-only
     profession                text,
@@ -321,8 +323,9 @@ begin
         if new.role is distinct from old.role
            or new.status is distinct from old.status
            or new.staff_can_post is distinct from old.staff_can_post
-           or new.position is distinct from old.position then
-            raise exception 'Only admins can change role, status or staff access';
+           or new.position is distinct from old.position
+           or new.id_image_path is distinct from old.id_image_path then
+            raise exception 'Only admins can change role, status, staff access or the submitted ID';
         end if;
     end if;
     return new;
@@ -444,6 +447,7 @@ create policy "users_insert_self"
         and status = 'pending'
         and staff_can_post = false
         and position is null
+        and (id_image_path is null or id_image_path = auth.uid()::text || '/school_id.jpg')
     );
 
 create policy "users_update_self_or_admin"
@@ -636,6 +640,52 @@ create policy "campusmate_authenticated_delete"
                 or (storage.foldername(name))[2] = auth.uid()::text
                 or name = 'profiles/profile_' || auth.uid()::text || '.jpg'
                 or public.is_admin()));
+
+-- ============================================================
+-- Storage: private "student-ids" bucket (see migrations/20261225000001_add_student_id_upload.sql)
+-- ============================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('student-ids', 'student-ids', false, 5242880, array['image/jpeg'])
+on conflict (id) do update
+    set public = false,
+        file_size_limit = excluded.file_size_limit,
+        allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "student_ids_select_own_or_admin" on storage.objects;
+drop policy if exists "student_ids_insert_own" on storage.objects;
+drop policy if exists "student_ids_update_own" on storage.objects;
+drop policy if exists "student_ids_delete_admin" on storage.objects;
+
+create policy "student_ids_select_own_or_admin"
+    on storage.objects for select
+    to authenticated
+    using (bucket_id = 'student-ids'
+           and (name = auth.uid()::text || '/school_id.jpg' or public.is_admin()));
+
+-- Writable only until the profile row exists (the app uploads the ID first, then creates the
+-- profile), so the ID an admin reviews can't be swapped afterwards. Update is needed because a
+-- retried registration overwrites the earlier upload.
+create policy "student_ids_insert_own"
+    on storage.objects for insert
+    to authenticated
+    with check (bucket_id = 'student-ids'
+                and name = auth.uid()::text || '/school_id.jpg'
+                and not exists (select 1 from public.users u where u.uid = auth.uid()));
+
+create policy "student_ids_update_own"
+    on storage.objects for update
+    to authenticated
+    using (bucket_id = 'student-ids'
+           and name = auth.uid()::text || '/school_id.jpg'
+           and not exists (select 1 from public.users u where u.uid = auth.uid()))
+    with check (bucket_id = 'student-ids'
+                and name = auth.uid()::text || '/school_id.jpg'
+                and not exists (select 1 from public.users u where u.uid = auth.uid()));
+
+create policy "student_ids_delete_admin"
+    on storage.objects for delete
+    to authenticated
+    using (bucket_id = 'student-ids' and public.is_admin());
 
 -- ============================================================
 -- post_views: view counts for announcements and events (see migrations/20261218000002_add_post_views.sql).

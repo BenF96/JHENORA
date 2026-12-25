@@ -14,6 +14,8 @@ public final class Constants {
     public static final String SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZxY3Rna3dnZmtkamlhbXR5ZXZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0MzA5MjYsImV4cCI6MjEwMzAwNjkyNn0.MgOeImTovCxwxOWgjbn5VE9Y3oTWUzDKPCwmp7dn9TI";
     /** The main storage bucket name. */
     public static final String STORAGE_BUCKET = "campusmate";
+    /** Private bucket holding students' school IDs; readable only by the owner and admins. */
+    public static final String STUDENT_ID_BUCKET = "student-ids";
 
     // --- Supabase Table Names ---
     public static final String DB_USERS = "users";
@@ -37,6 +39,7 @@ public final class Constants {
     public static final String EXTRA_SOURCE = "source";
     public static final String EXTRA_EDIT_MODE = "edit_mode";
     public static final String EXTRA_IMAGE_URL = "image_url";
+    public static final String EXTRA_STUDENT_ID_PATH = "student_id_path";
     // PostViewersActivity: which post, and its audience (to work out who hasn't viewed it).
     public static final String EXTRA_POST_TYPE = "post_type";
     public static final String EXTRA_POST_ID = "post_id";
@@ -86,6 +89,8 @@ public final class Constants {
     // --- Image Processing ---
     public static final int IMAGE_QUALITY = 80;
     public static final int MAX_IMAGE_DIMENSION = 1080;
+    /** Larger than other images so the small print on a school ID stays readable. */
+    public static final int MAX_ID_IMAGE_DIMENSION = 1600;
 
     // --- Departments ---
     public static final String DEPT_BSIT = "BSIT";

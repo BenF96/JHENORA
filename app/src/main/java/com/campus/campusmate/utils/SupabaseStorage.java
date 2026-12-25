@@ -8,10 +8,12 @@ import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.pdf.PdfRenderer;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
@@ -26,6 +28,8 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
+
+import timber.log.Timber;
 
 /**
  * Utility class for handling file uploads to Supabase Storage.
@@ -49,6 +53,13 @@ public class SupabaseStorage {
          *
          * @param errorMessage A message describing the reason for failure.
          */
+        void onFailure(String errorMessage);
+    }
+
+    /** Callback for work that produces image bytes. Called on the main thread. */
+    public interface BytesCallback {
+        void onSuccess(byte[] bytes);
+
         void onFailure(String errorMessage);
     }
 
@@ -152,6 +163,63 @@ public class SupabaseStorage {
     }
 
     /**
+     * Turns the file a student picked as their school ID (an image, or a PDF whose first page is
+     * used) into an upright JPEG ready for {@link #uploadStudentId}.
+     */
+    public static void prepareStudentId(Context context, Uri uri, BytesCallback callback) {
+        executor.execute(() -> {
+            byte[] bytes = null;
+            try {
+                bytes = "application/pdf".equals(context.getContentResolver().getType(uri))
+                        ? renderPdfPage(context, uri, Constants.MAX_ID_IMAGE_DIMENSION)
+                        : compressImage(context, uri, Constants.MAX_ID_IMAGE_DIMENSION);
+            } catch (IOException | RuntimeException e) {
+                // Damaged or password-protected PDF, revoked access, etc.
+                Timber.w(e, "Could not read the selected ID file");
+            }
+            byte[] result = bytes;
+            mainHandler.post(() -> {
+                if (result != null) callback.onSuccess(result);
+                else callback.onFailure("Couldn't read that file. Choose a clear photo or a PDF without a password.");
+            });
+        });
+    }
+
+    /**
+     * Uploads {@code jpeg} as {@code uid}'s school ID in the private {@link Constants#STUDENT_ID_BUCKET}.
+     * Must run before the user's profile row is created: storage policies lock the file after that.
+     *
+     * @param callback receives the file's path within the bucket (there is no public URL)
+     */
+    public static void uploadStudentId(Context context, byte[] jpeg, String uid, UploadCallback callback) {
+        String path = uid + "/school_id.jpg";
+        executor.execute(() -> upload(context, jpeg, Constants.STUDENT_ID_BUCKET, path, "image/jpeg", path, callback));
+    }
+
+    /** Downloads a school ID; storage policies only allow its owner and admins. */
+    public static void downloadStudentId(Context context, String path, BytesCallback callback) {
+        executor.execute(() -> {
+            Request request = new Request.Builder()
+                    .url(Constants.SUPABASE_URL + "/storage/v1/object/authenticated/"
+                            + Constants.STUDENT_ID_BUCKET + "/" + path)
+                    .header("Cache-Control", "no-store")
+                    .build();
+            try (Response response = SupabaseManager.getInstance(context).getHttpClient()
+                    .newCall(request).execute()) {
+                if (response.isSuccessful() && response.body() != null) {
+                    byte[] bytes = response.body().bytes();
+                    mainHandler.post(() -> callback.onSuccess(bytes));
+                    return;
+                }
+                Timber.w("School ID download failed: %d", response.code());
+            } catch (IOException e) {
+                Timber.w(e, "School ID download failed");
+            }
+            mainHandler.post(() -> callback.onFailure("Failed to load ID"));
+        });
+    }
+
+    /**
      * Best-effort removal of a previously uploaded file, given its public URL. Used to clean up
      * a replaced or removed logo or profile photo; failures are ignored (an orphaned file is
      * harmless).
@@ -176,7 +244,15 @@ public class SupabaseStorage {
 
     private static void upload(Context context, byte[] bytes, String path, String contentType,
                                UploadCallback callback) {
-        String uploadUrl = Constants.SUPABASE_URL + "/storage/v1/object/" + Constants.STORAGE_BUCKET + "/" + path;
+        String publicUrl = Constants.SUPABASE_URL + "/storage/v1/object/public/"
+                + Constants.STORAGE_BUCKET + "/" + path;
+        upload(context, bytes, Constants.STORAGE_BUCKET, path, contentType, publicUrl, callback);
+    }
+
+    /** Uploads to {@code bucket}, passing {@code result} to the callback on success. */
+    private static void upload(Context context, byte[] bytes, String bucket, String path,
+                               String contentType, String result, UploadCallback callback) {
+        String uploadUrl = Constants.SUPABASE_URL + "/storage/v1/object/" + bucket + "/" + path;
         Request request = new Request.Builder()
                 .url(uploadUrl)
                 .addHeader("x-upsert", "true")
@@ -185,9 +261,7 @@ public class SupabaseStorage {
         try (Response response = SupabaseManager.getInstance(context).getHttpClient()
                 .newCall(request).execute()) {
             if (response.isSuccessful()) {
-                String publicUrl = Constants.SUPABASE_URL + "/storage/v1/object/public/"
-                        + Constants.STORAGE_BUCKET + "/" + path;
-                mainHandler.post(() -> callback.onSuccess(publicUrl));
+                mainHandler.post(() -> callback.onSuccess(result));
             } else {
                 String msg = response.body() != null ? response.body().string() : "Upload failed";
                 postFailure(callback, msg);
@@ -309,8 +383,37 @@ public class SupabaseStorage {
         return Color.alpha(pixel) < 16;
     }
 
+    /** Renders the first page of a PDF, {@code maxDimension} on its longest side, as JPEG bytes. */
+    private static byte[] renderPdfPage(Context context, Uri uri, int maxDimension) throws IOException {
+        try (ParcelFileDescriptor file = context.getContentResolver().openFileDescriptor(uri, "r")) {
+            if (file == null) return null;
+            try (PdfRenderer renderer = new PdfRenderer(file);
+                 PdfRenderer.Page page = renderer.openPage(0)) {
+                float scale = (float) maxDimension / Math.max(page.getWidth(), page.getHeight());
+                Bitmap bitmap = Bitmap.createBitmap(Math.max(1, Math.round(page.getWidth() * scale)),
+                        Math.max(1, Math.round(page.getHeight() * scale)), Bitmap.Config.ARGB_8888);
+                bitmap.eraseColor(Color.WHITE); // PDF pages have no background of their own
+                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                return toJpeg(bitmap);
+            }
+        }
+    }
+
+    /** Encodes and recycles {@code bitmap}. */
+    private static byte[] toJpeg(Bitmap bitmap) {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.JPEG, Constants.IMAGE_QUALITY, output);
+        bitmap.recycle();
+        return output.toByteArray();
+    }
+
+    /** {@link #compressImage(Context, Uri, int)} at {@link Constants#MAX_IMAGE_DIMENSION}. */
+    private static byte[] compressImage(Context context, Uri uri) {
+        return compressImage(context, uri, Constants.MAX_IMAGE_DIMENSION);
+    }
+
     /**
-     * Decodes {@code uri} downsampled to at most {@link Constants#MAX_IMAGE_DIMENSION} on its
+     * Decodes {@code uri} downsampled to at most {@code maxDimension} on its
      * longest side, corrects for EXIF orientation (camera photos are otherwise stored sideways —
      * {@link BitmapFactory} ignores EXIF, and re-encoding drops the original tag anyway), and
      * re-encodes as a JPEG at {@link Constants#IMAGE_QUALITY}.
@@ -321,7 +424,7 @@ public class SupabaseStorage {
      *
      * @return the re-encoded JPEG bytes, or {@code null} if the image couldn't be read/decoded.
      */
-    private static byte[] compressImage(Context context, Uri uri) {
+    private static byte[] compressImage(Context context, Uri uri, int maxDimension) {
         BitmapFactory.Options boundsOptions = new BitmapFactory.Options();
         boundsOptions.inJustDecodeBounds = true;
         try (InputStream boundsStream = context.getContentResolver().openInputStream(uri)) {
@@ -334,7 +437,7 @@ public class SupabaseStorage {
 
         BitmapFactory.Options decodeOptions = new BitmapFactory.Options();
         decodeOptions.inSampleSize = sampleSize(
-                boundsOptions.outWidth, boundsOptions.outHeight, Constants.MAX_IMAGE_DIMENSION);
+                boundsOptions.outWidth, boundsOptions.outHeight, maxDimension);
 
         Bitmap bitmap;
         try (InputStream decodeStream = context.getContentResolver().openInputStream(uri)) {
@@ -348,20 +451,17 @@ public class SupabaseStorage {
         bitmap = applyExifRotation(context, uri, bitmap);
 
         // inSampleSize only halves, so the decode above can still overshoot the target by up
-        // to 2x — scale down the rest of the way to actually land at MAX_IMAGE_DIMENSION.
+        // to 2x — scale down the rest of the way to actually land at maxDimension.
         int longestSide = Math.max(bitmap.getWidth(), bitmap.getHeight());
-        if (longestSide > Constants.MAX_IMAGE_DIMENSION) {
-            float scale = (float) Constants.MAX_IMAGE_DIMENSION / longestSide;
+        if (longestSide > maxDimension) {
+            float scale = (float) maxDimension / longestSide;
             Bitmap scaled = Bitmap.createScaledBitmap(bitmap,
                     Math.round(bitmap.getWidth() * scale), Math.round(bitmap.getHeight() * scale), true);
             if (scaled != bitmap) bitmap.recycle();
             bitmap = scaled;
         }
 
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        bitmap.compress(Bitmap.CompressFormat.JPEG, Constants.IMAGE_QUALITY, output);
-        bitmap.recycle();
-        return output.toByteArray();
+        return toJpeg(bitmap);
     }
 
     /** Largest power-of-two sample size that keeps the decoded bitmap at or above

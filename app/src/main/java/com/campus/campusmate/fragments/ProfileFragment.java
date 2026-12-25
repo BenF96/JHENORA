@@ -29,6 +29,7 @@ import com.campus.campusmate.databinding.FragmentProfileBinding;
 import com.campus.campusmate.models.User;
 import com.campus.campusmate.utils.AvatarLoader;
 import com.campus.campusmate.utils.SessionExpiry;
+import com.campus.campusmate.utils.UiUtils;
 import com.campus.campusmate.utils.DepartmentLogos;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -63,6 +64,15 @@ public class ProfileFragment extends BaseFragment<FragmentProfileBinding> {
                     profileViewModel.updateProfileImage(pendingCameraUri);
                 }
                 pendingCameraUri = null;
+            }
+    );
+
+    /** Needed even for the phone's camera app, because the manifest declares CAMERA. */
+    private final ActivityResultLauncher<String> requestCameraLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            granted -> {
+                if (granted) takePhoto();
+                else UiUtils.showCameraPermissionNeeded(binding.getRoot());
             }
     );
 
@@ -153,7 +163,7 @@ public class ProfileFragment extends BaseFragment<FragmentProfileBinding> {
                                 .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
                                 .build());
                     } else if (which == 1) {
-                        takePhoto();
+                        requestCameraLauncher.launch(android.Manifest.permission.CAMERA);
                     } else {
                         profileViewModel.removeProfileImage();
                     }

@@ -1,6 +1,9 @@
 package com.campus.campusmate.utils;
 
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
 import android.view.View;
 import android.view.animation.AnimationUtils;
 import android.widget.TextView;
@@ -60,6 +63,18 @@ public final class UiUtils {
         Snackbar.make(root, message, Snackbar.LENGTH_LONG)
                 .setAction(action, listener)
                 .show();
+    }
+
+    /**
+     * Explains that taking a photo needs the camera permission, with a shortcut to the app's
+     * settings: after repeated denials Android no longer shows its own prompt.
+     */
+    public static void showCameraPermissionNeeded(View root) {
+        Context context = root.getContext();
+        showSnackbarAction(root, context.getString(R.string.camera_permission_needed),
+                context.getString(R.string.camera_permission_settings), v ->
+                        context.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.getPackageName(), null))));
     }
 
     /**

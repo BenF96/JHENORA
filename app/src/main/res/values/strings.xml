@@ -144,6 +144,7 @@
     <string name="title_profile">Profile</string>
     <string name="label_full_name">Full Name</string>
     <string name="label_role">Role</string>
+    <string name="label_student_id_number">Student ID No.</string>
     <string name="label_post_history">Post History</string>
     <string name="label_my_events">My Events</string>
     <string name="no_event_history">No events yet</string>
@@ -333,8 +334,8 @@
     <string name="student_id_gallery">Choose from gallery</string>
     <string name="student_id_file">Choose a file (image or PDF)</string>
     <string name="id_camera_hint">Place your ID inside the frame</string>
+    <string name="id_camera_hold">Hold still, taking the photo…</string>
     <string name="id_camera_flash">Flashlight</string>
-    <string name="id_camera_rotate_frame">Switch between a wide and a tall ID</string>
     <string name="id_camera_failed">Couldn\'t take the photo. Please try again.</string>
     <string name="id_camera_unavailable">Couldn\'t open the camera. Choose a photo or file instead.</string>
     <string name="camera_permission_needed">Allow camera access to take a photo</string>

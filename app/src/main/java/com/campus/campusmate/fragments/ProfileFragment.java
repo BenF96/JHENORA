@@ -258,6 +258,10 @@ public class ProfileFragment extends BaseFragment<FragmentProfileBinding> {
             binding.rowDepartment.setVisibility(View.GONE);
         }
 
+        String idNumber = user.isStudent() ? user.getStudentIdNumber() : null;
+        binding.rowStudentId.setVisibility(idNumber != null ? View.VISIBLE : View.GONE);
+        binding.tvStudentId.setText(idNumber);
+
         // Initials sit under the photo and stay as the fallback if it is missing or fails to load.
         binding.tvInitials.setText(getInitials(user.getFullName()));
         GradientDrawable drawable = new GradientDrawable();

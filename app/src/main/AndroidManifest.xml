@@ -61,6 +61,7 @@
         <activity
             android:name=".activities.IdCameraActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.JHENORA.FullScreen" />
 
         <activity

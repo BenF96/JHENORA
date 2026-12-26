@@ -40,6 +40,11 @@ public final class StudentIdMatcher {
                 && (containsWord(text, "UNIVERSITY") || containsWord(text, "STATE"));
     }
 
+    /** Whether {@code line} has the "Romblon" of the university's name. */
+    static boolean hasSchoolName(String line) {
+        return containsWord(words(line), "ROMBLON");
+    }
+
     /** The student ID number in {@code idText}, written as YYYY-CAJ-XXX, or null if there is none. */
     public static String findIdNumber(String idText) {
         if (idText == null) return null;

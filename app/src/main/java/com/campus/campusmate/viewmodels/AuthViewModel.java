@@ -15,6 +15,7 @@ import com.campus.campusmate.services.LiveUpdates;
 import com.campus.campusmate.services.RealtimeService;
 import com.campus.campusmate.utils.Event;
 import com.campus.campusmate.utils.SessionManager;
+import com.campus.campusmate.utils.StudentIdDetails;
 import com.campus.campusmate.utils.StudentIdMatcher;
 import com.campus.campusmate.utils.StudentIdReader;
 import com.campus.campusmate.utils.SupabaseStorage;
@@ -36,6 +37,10 @@ public class AuthViewModel extends BaseViewModel {
     public final MutableLiveData<Event<Integer>> studentIdError = new MutableLiveData<>();
     /** Student ID number read from {@link #studentIdImage}, as YYYY-CAJ-XXX. */
     public final MutableLiveData<String> studentIdNumber = new MutableLiveData<>();
+    /** Details just read from a newly attached ID, to fill in the form with. */
+    public final MutableLiveData<Event<StudentIdDetails>> studentIdDetails = new MutableLiveData<>();
+    /** What the form was last filled in with, to tell it from what the student typed. */
+    public StudentIdDetails filledDetails = StudentIdDetails.EMPTY;
     /** Text printed on {@link #studentIdImage}. Kept in memory only. */
     private String studentIdText = "";
 
@@ -108,6 +113,7 @@ public class AuthViewModel extends BaseViewModel {
                     studentIdText = text;
                     studentIdNumber.setValue(StudentIdMatcher.findIdNumber(text));
                     studentIdImage.setValue(jpeg);
+                    studentIdDetails.setValue(new Event<>(StudentIdDetails.parse(text)));
                     setLoading(false);
                 }
             }
@@ -121,11 +127,20 @@ public class AuthViewModel extends BaseViewModel {
 
     /**
      * Registers a student with the ID attached through {@link #attachStudentId}. No account is
-     * created unless the student's name is on that ID.
+     * created unless the student's name and the student ID number they typed are on that ID.
      */
     public void registerStudent(String email, String password, User user) {
         if (studentIdImage.getValue() == null) {
             setStudentIdError(R.string.student_id_required);
+            return;
+        }
+        String typedNumber = StudentIdMatcher.normalizeIdNumber(user.getStudentIdNumber());
+        if (typedNumber == null) {
+            setStudentIdError(R.string.student_id_number_invalid);
+            return;
+        }
+        if (!typedNumber.equals(studentIdNumber.getValue())) {
+            setStudentIdError(R.string.student_id_number_mismatch);
             return;
         }
         if (!StudentIdMatcher.hasName(studentIdText, user.getFirstName(), user.getLastName())) {
@@ -134,7 +149,7 @@ public class AuthViewModel extends BaseViewModel {
         }
         setLoading(true);
         user.setRole(User.ROLE_STUDENT);
-        user.setStudentIdNumber(studentIdNumber.getValue());
+        user.setStudentIdNumber(typedNumber);
         userRepo.registerUser(email, password, user, studentIdImage.getValue(), new UserRepository.OnCompleteListener() {
             @Override
             public void onSuccess() {

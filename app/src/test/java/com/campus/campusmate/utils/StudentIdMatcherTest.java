@@ -46,6 +46,24 @@ public class StudentIdMatcherTest {
     }
 
     @Test
+    public void normalizesTypedIdNumber() {
+        assertEquals("2023-CAJ-104", StudentIdMatcher.normalizeIdNumber("2023-CAJ-104"));
+        assertEquals("2023-CAJ-104", StudentIdMatcher.normalizeIdNumber(" 2023caj104 "));
+        assertEquals("2023-CAJ-104", StudentIdMatcher.normalizeIdNumber("2023 \u2013 Caj \u2013 104"));
+    }
+
+    @Test
+    public void rejectsBadTypedIdNumber() {
+        assertNull(StudentIdMatcher.normalizeIdNumber(null));
+        assertNull(StudentIdMatcher.normalizeIdNumber(""));
+        assertNull(StudentIdMatcher.normalizeIdNumber("2023-CAJ-10"));
+        assertNull(StudentIdMatcher.normalizeIdNumber("2023-CAJ-1045"));
+        assertNull(StudentIdMatcher.normalizeIdNumber("2023-ODI-104"));
+        assertNull(StudentIdMatcher.normalizeIdNumber("1923-CAJ-104"));
+        assertNull(StudentIdMatcher.normalizeIdNumber("2O23-CAJ-104")); // letter O
+    }
+
+    @Test
     public void matchesName() {
         assertTrue(StudentIdMatcher.hasName(ID, "Juan Carlos", "Dela Cruz"));
         assertTrue(StudentIdMatcher.hasName(ID, "juan", "delacruz"));

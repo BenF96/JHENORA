@@ -74,7 +74,7 @@ Welcome (splash/intro/login/register) · Home (feed + quick access) · Announcem
 
 - Login: email + password
 - Faculty registration fields: firstname, middlename, lastname, email, password, department, role (Faculty), profession
-- Student registration fields: firstname, middlename, lastname, email, password, department, address, block, year, school ID (photo or PDF, stored in the private `student-ids` bucket; the app checks on-device, via ML Kit OCR, that it is an RSU ID with a `YYYY-CAJ-XXX` student number and the entered name before creating the account; the number is saved in `users.student_id_number`, one non-rejected account per number; admins review it before approving)
+- Student registration fields: firstname, middlename, lastname, email, password, department, address, block, year, student ID number, school ID (photo or PDF, stored in the private `student-ids` bucket; the app checks on-device, via ML Kit OCR, that it is an RSU ID with a `YYYY-CAJ-XXX` student number, fills in the name, number and department from it, and checks that the entered number and name match it before creating the account; the number is saved in `users.student_id_number`, one non-rejected account per number; admins review it before approving)
 - Every new registration starts with status **pending verification**
 
 ## Content Forms

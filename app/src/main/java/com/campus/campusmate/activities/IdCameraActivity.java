@@ -5,7 +5,7 @@ import android.graphics.Bitmap;
 import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Size;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,11 +14,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.camera.core.Camera;
 import androidx.camera.core.CameraSelector;
+import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageCapture;
 import androidx.camera.core.ImageCaptureException;
 import androidx.camera.core.ImageProxy;
 import androidx.camera.core.Preview;
 import androidx.camera.core.TorchState;
+import androidx.camera.core.UseCase;
 import androidx.camera.core.UseCaseGroup;
 import androidx.camera.core.ViewPort;
 import androidx.camera.core.resolutionselector.ResolutionSelector;
@@ -32,51 +34,49 @@ import androidx.core.view.WindowInsetsCompat;
 import com.campus.campusmate.R;
 import com.campus.campusmate.base.BaseActivity;
 import com.campus.campusmate.databinding.ActivityIdCameraBinding;
+import com.campus.campusmate.utils.StudentIdFrameDetector;
 import com.campus.campusmate.utils.UiUtils;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import timber.log.Timber;
 
 /**
- * Camera for photographing a school ID during registration. A card-shaped frame shows where to
- * place the ID, and only the framed area is saved, to {@link #captureFile}. Finishes with
+ * Camera for photographing a school ID during registration. A portrait card-shaped frame shows where to
+ * place the ID: it is red until a school ID fills it, then green, and the photo is taken by itself
+ * once the ID is held there. Only the framed area is saved, to {@link #captureFile}. Finishes with
  * {@link #RESULT_OK} once the photo is saved. The caller must already hold the CAMERA permission.
  */
 public class IdCameraActivity extends BaseActivity<ActivityIdCameraBinding> {
 
-    private static final String STATE_PORTRAIT_CARD = "portrait_card";
     /** Kept around the frame so a slightly misaligned ID isn't cut off. */
     private static final float CROP_MARGIN = 0.03f;
     /** About 5 MP: enough for small print without holding a full-size photo in memory. */
     private static final Size CAPTURE_SIZE = new Size(2560, 1920);
 
+    /** Only the framed part is read, under half of the width on a tall phone, so 1280 is too few. */
+    private static final Size ANALYSIS_SIZE = new Size(1920, 1440);
+    /** How long the ID must stay in the frame before the photo is taken, so it isn't blurred. */
+    private static final long HOLD_MS = 800;
+
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor();
+    private final StudentIdFrameDetector detector = new StudentIdFrameDetector();
+    /** When the ID came into the frame ({@link SystemClock#elapsedRealtime}); 0 while it isn't. */
+    private long framedSince;
+    private boolean capturing;
     private ImageCapture imageCapture;
     @Nullable private Camera camera;
 
     /** Where the photo is saved. Fixed, so the caller can still find it after process death. */
     public static File captureFile(Context context) {
         return new File(new File(context.getCacheDir(), "camera"), "student_id_capture.jpg");
-    }
-
-    @Override
-    protected void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        if (savedInstanceState != null) {
-            binding.overlay.setPortraitCard(savedInstanceState.getBoolean(STATE_PORTRAIT_CARD));
-        }
-    }
-
-    @Override
-    protected void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putBoolean(STATE_PORTRAIT_CARD, binding.overlay.isPortraitCard());
     }
 
     @Override
@@ -93,8 +93,6 @@ public class IdCameraActivity extends BaseActivity<ActivityIdCameraBinding> {
             return insets;
         });
         binding.btnClose.setOnClickListener(v -> finish());
-        binding.btnRotateFrame.setOnClickListener(v ->
-                binding.overlay.setPortraitCard(!binding.overlay.isPortraitCard()));
         binding.btnFlash.setOnClickListener(v -> toggleTorch());
         binding.btnCapture.setOnClickListener(v -> capture());
         // The preview's size, needed to match the photo to the frame, is known after layout.
@@ -135,18 +133,71 @@ public class IdCameraActivity extends BaseActivity<ActivityIdCameraBinding> {
                 .build();
 
         // The shared viewport makes the photo's crop rect match exactly what the preview shows.
-        UseCaseGroup.Builder group = new UseCaseGroup.Builder().addUseCase(preview).addUseCase(imageCapture);
         ViewPort viewPort = binding.preview.getViewPort();
-        if (viewPort != null) group.setViewPort(viewPort);
+        ImageAnalysis analysis = createAnalysis();
 
         provider.unbindAll();
-        camera = provider.bindToLifecycle(this, selector, group.build());
+        try {
+            camera = provider.bindToLifecycle(this, selector, group(viewPort, preview, imageCapture, analysis));
+            binding.overlay.setFrameColor(getColor(R.color.danger));
+        } catch (IllegalArgumentException e) {
+            // This camera can't do all three at once: keep the white frame and the shutter button.
+            Timber.w(e, "No live ID check on this camera");
+            camera = provider.bindToLifecycle(this, selector, group(viewPort, preview, imageCapture));
+        }
         binding.btnCapture.setEnabled(true);
         if (camera.getCameraInfo().hasFlashUnit()) {
             binding.btnFlash.setVisibility(View.VISIBLE);
             camera.getCameraInfo().getTorchState().observe(this, state ->
                     binding.btnFlash.setSelected(state == TorchState.ON));
         }
+    }
+
+    private static UseCaseGroup group(@Nullable ViewPort viewPort, UseCase... useCases) {
+        UseCaseGroup.Builder group = new UseCaseGroup.Builder();
+        for (UseCase useCase : useCases) group.addUseCase(useCase);
+        if (viewPort != null) group.setViewPort(viewPort);
+        return group.build();
+    }
+
+    /** Checks the live picture for the ID, always the latest one: frames in between are skipped. */
+    private ImageAnalysis createAnalysis() {
+        RectF frame = binding.overlay.getFrameFraction();
+        ImageAnalysis analysis = new ImageAnalysis.Builder()
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+                .setResolutionSelector(new ResolutionSelector.Builder()
+                        .setResolutionStrategy(new ResolutionStrategy(ANALYSIS_SIZE,
+                                ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+                        .build())
+                .build();
+        analysis.setAnalyzer(analysisExecutor, image -> {
+            boolean framed = false;
+            try (ImageProxy picture = image) {
+                Bitmap card = cropToFrame(picture, frame, 0);
+                framed = detector.isFramed(card);
+                card.recycle();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (ExecutionException | RuntimeException | OutOfMemoryError e) {
+                Timber.w(e, "Live ID check failed");
+            }
+            boolean result = framed;
+            runOnUiThread(() -> onFrameChecked(result));
+        });
+        return analysis;
+    }
+
+    private void onFrameChecked(boolean framed) {
+        if (capturing || isFinishing() || isDestroyed()) return;
+        long now = SystemClock.elapsedRealtime();
+        if (!framed) framedSince = 0;
+        else if (framedSince == 0) framedSince = now;
+        binding.overlay.setFrameColor(getColor(framed ? R.color.success : R.color.danger));
+        int hint = framed ? R.string.id_camera_hold : R.string.id_camera_hint;
+        // Only on a change, or a screen reader would repeat it for every frame.
+        if (!getString(hint).contentEquals(binding.tvHint.getText())) binding.tvHint.setText(hint);
+        if (framed && now - framedSince >= HOLD_MS) capture();
     }
 
     private void toggleTorch() {
@@ -156,7 +207,7 @@ public class IdCameraActivity extends BaseActivity<ActivityIdCameraBinding> {
     }
 
     private void capture() {
-        if (imageCapture == null) return;
+        if (imageCapture == null || capturing) return;
         setBusy(true);
         RectF frame = binding.overlay.getFrameFraction();
         File file = captureFile(getApplicationContext());
@@ -165,7 +216,7 @@ public class IdCameraActivity extends BaseActivity<ActivityIdCameraBinding> {
             public void onCaptureSuccess(@NonNull ImageProxy image) {
                 boolean saved = false;
                 try (ImageProxy photo = image) {
-                    save(cropToFrame(photo, frame), file);
+                    save(cropToFrame(photo, frame, CROP_MARGIN), file);
                     saved = true;
                 } catch (IOException | RuntimeException | OutOfMemoryError e) {
                     Timber.e(e, "Could not save the ID photo");
@@ -198,8 +249,9 @@ public class IdCameraActivity extends BaseActivity<ActivityIdCameraBinding> {
     }
 
     private void setBusy(boolean busy) {
+        capturing = busy;
+        framedSince = 0;
         binding.btnCapture.setEnabled(!busy);
-        binding.btnRotateFrame.setEnabled(!busy);
         binding.progress.setVisibility(busy ? View.VISIBLE : View.GONE);
     }
 
@@ -208,8 +260,11 @@ public class IdCameraActivity extends BaseActivity<ActivityIdCameraBinding> {
         finish();
     }
 
-    /** Upright copy of the framed part of {@code image}. {@code frame} is in preview fractions. */
-    private static Bitmap cropToFrame(ImageProxy image, RectF frame) {
+    /**
+     * Upright copy of the framed part of {@code image}, with {@code margin} added around it.
+     * {@code frame} and {@code margin} are in preview fractions.
+     */
+    private static Bitmap cropToFrame(ImageProxy image, RectF frame, float margin) {
         Bitmap full = image.toBitmap();
         Rect visible = image.getCropRect(); // the part the preview showed, before rotation
         Matrix rotate = new Matrix();
@@ -220,10 +275,10 @@ public class IdCameraActivity extends BaseActivity<ActivityIdCameraBinding> {
 
         int w = shown.getWidth();
         int h = shown.getHeight();
-        int left = Math.max(0, Math.round((frame.left - CROP_MARGIN) * w));
-        int top = Math.max(0, Math.round((frame.top - CROP_MARGIN) * h));
-        int right = Math.min(w, Math.round((frame.right + CROP_MARGIN) * w));
-        int bottom = Math.min(h, Math.round((frame.bottom + CROP_MARGIN) * h));
+        int left = Math.max(0, Math.round((frame.left - margin) * w));
+        int top = Math.max(0, Math.round((frame.top - margin) * h));
+        int right = Math.min(w, Math.round((frame.right + margin) * w));
+        int bottom = Math.min(h, Math.round((frame.bottom + margin) * h));
         Bitmap card = Bitmap.createBitmap(shown, left, top, right - left, bottom - top);
         if (card != shown) shown.recycle();
         return card;
@@ -244,5 +299,8 @@ public class IdCameraActivity extends BaseActivity<ActivityIdCameraBinding> {
     protected void onDestroy() {
         super.onDestroy();
         executor.shutdown();
+        // Closed on its own thread, after any check still running.
+        analysisExecutor.execute(detector::close);
+        analysisExecutor.shutdown();
     }
 }

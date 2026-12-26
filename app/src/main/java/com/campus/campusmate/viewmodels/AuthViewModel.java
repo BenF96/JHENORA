@@ -4,14 +4,19 @@ import android.app.Application;
 import android.net.Uri;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.lifecycle.MutableLiveData;
 
+import com.campus.campusmate.R;
 import com.campus.campusmate.base.BaseViewModel;
 import com.campus.campusmate.models.User;
 import com.campus.campusmate.repositories.UserRepository;
 import com.campus.campusmate.services.LiveUpdates;
 import com.campus.campusmate.services.RealtimeService;
+import com.campus.campusmate.utils.Event;
 import com.campus.campusmate.utils.SessionManager;
+import com.campus.campusmate.utils.StudentIdMatcher;
+import com.campus.campusmate.utils.StudentIdReader;
 import com.campus.campusmate.utils.SupabaseStorage;
 
 public class AuthViewModel extends BaseViewModel {
@@ -22,8 +27,17 @@ public class AuthViewModel extends BaseViewModel {
     public final MutableLiveData<Boolean> loginSuccess = new MutableLiveData<>();
     public final MutableLiveData<Boolean> registerSuccess = new MutableLiveData<>();
     public final MutableLiveData<User> currentUser = new MutableLiveData<>();
-    /** The school ID attached to the registration form, as a JPEG ready to upload; null if none. */
+    /**
+     * The school ID attached to the registration form, as a JPEG ready to upload; null if none.
+     * Only ever holds an image that was recognized as a school ID.
+     */
     public final MutableLiveData<byte[]> studentIdImage = new MutableLiveData<>();
+    /** Why the school ID was refused, as a string resource. */
+    public final MutableLiveData<Event<Integer>> studentIdError = new MutableLiveData<>();
+    /** Student ID number read from {@link #studentIdImage}, as YYYY-CAJ-XXX. */
+    public final MutableLiveData<String> studentIdNumber = new MutableLiveData<>();
+    /** Text printed on {@link #studentIdImage}. Kept in memory only. */
+    private String studentIdText = "";
 
     public AuthViewModel(@NonNull Application application) {
         super(application);
@@ -53,17 +67,18 @@ public class AuthViewModel extends BaseViewModel {
     }
 
     /**
-     * Reads the picked ID (image or PDF) into {@link #studentIdImage}, so an unreadable file is
-     * reported on the form rather than after the account has been created.
+     * Reads the picked ID (image or PDF) and, if it is recognized as a school ID, attaches it as
+     * {@link #studentIdImage}. Otherwise reports why and keeps any ID attached earlier.
+     *
+     * @param onDone called once {@code uri} is no longer needed
      */
     public void attachStudentId(Uri uri, Runnable onDone) {
         setLoading(true);
         SupabaseStorage.prepareStudentId(getApplication(), uri, new SupabaseStorage.BytesCallback() {
             @Override
             public void onSuccess(byte[] bytes) {
-                studentIdImage.setValue(bytes);
-                setLoading(false);
                 onDone.run();
+                checkStudentId(bytes);
             }
 
             @Override
@@ -74,10 +89,52 @@ public class AuthViewModel extends BaseViewModel {
         });
     }
 
-    /** Registers a student with the ID attached through {@link #attachStudentId}. */
+    private void setStudentIdError(@StringRes int message) {
+        studentIdError.setValue(new Event<>(message));
+        setLoading(false);
+    }
+
+    private void checkStudentId(byte[] jpeg) {
+        StudentIdReader.read(jpeg, new StudentIdReader.Callback() {
+            @Override
+            public void onRead(String text) {
+                if (text.trim().isEmpty()) {
+                    setStudentIdError(R.string.student_id_unreadable);
+                } else if (!StudentIdMatcher.isSchoolId(text)) {
+                    setStudentIdError(R.string.student_id_not_school);
+                } else if (StudentIdMatcher.findIdNumber(text) == null) {
+                    setStudentIdError(R.string.student_id_no_number);
+                } else {
+                    studentIdText = text;
+                    studentIdNumber.setValue(StudentIdMatcher.findIdNumber(text));
+                    studentIdImage.setValue(jpeg);
+                    setLoading(false);
+                }
+            }
+
+            @Override
+            public void onFailure() {
+                setStudentIdError(R.string.student_id_check_failed);
+            }
+        });
+    }
+
+    /**
+     * Registers a student with the ID attached through {@link #attachStudentId}. No account is
+     * created unless the student's name is on that ID.
+     */
     public void registerStudent(String email, String password, User user) {
+        if (studentIdImage.getValue() == null) {
+            setStudentIdError(R.string.student_id_required);
+            return;
+        }
+        if (!StudentIdMatcher.hasName(studentIdText, user.getFirstName(), user.getLastName())) {
+            setStudentIdError(R.string.student_id_name_mismatch);
+            return;
+        }
         setLoading(true);
         user.setRole(User.ROLE_STUDENT);
+        user.setStudentIdNumber(studentIdNumber.getValue());
         userRepo.registerUser(email, password, user, studentIdImage.getValue(), new UserRepository.OnCompleteListener() {
             @Override
             public void onSuccess() {

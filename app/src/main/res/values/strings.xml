@@ -326,7 +326,7 @@
 
     <!-- Student school ID (registration and admin review) -->
     <string name="student_id_title">School ID</string>
-    <string name="student_id_help">Attach a clear photo or PDF (first page) of your student ID. Only admins can see it, to verify your account.</string>
+    <string name="student_id_help">Attach a clear photo or PDF (first page) of your RSU student ID. The name on it must match the name you enter above. Only admins can see it.</string>
     <string name="student_id_attach">Attach your ID</string>
     <string name="student_id_change">Change ID</string>
     <string name="student_id_camera">Take a photo</string>
@@ -340,6 +340,15 @@
     <string name="camera_permission_needed">Allow camera access to take a photo</string>
     <string name="camera_permission_settings">Settings</string>
     <string name="student_id_no_picker">No app available to choose a file</string>
+    <string name="student_id_unreadable">Couldn\'t read any text on that ID. Use a sharp, well-lit photo without glare.</string>
+    <string name="student_id_not_school">That doesn\'t look like a Romblon State University ID. Attach the side showing the school and your name, in a clear photo.</string>
+    <string name="student_id_no_number">Couldn\'t find your student ID number (like 2021-CAJ-001). Make sure the whole front of the ID is visible, sharp and free of glare.</string>
+    <string name="student_id_number_check">ID number: %1$s. If this doesn\'t match your ID, attach a clearer photo.</string>
+    <string name="student_id_taken">This student ID already has an account. Log in instead, or contact an admin if it isn\'t yours.</string>
+    <string name="student_id_taken_admin">Another account already uses this student ID number</string>
+    <string name="student_id_lookup_failed">Couldn\'t check your student ID number. Check your connection and try again.</string>
+    <string name="student_id_check_failed">Couldn\'t check your ID. Please try again.</string>
+    <string name="student_id_name_mismatch">The name you entered doesn\'t match your school ID. Enter your first and last name as printed on it, or attach a clearer photo.</string>
     <string name="student_id_required">Please attach your school ID</string>
     <string name="student_id_preview">Your attached school ID</string>
     <string name="student_id_view">View ID</string>
@@ -348,6 +357,7 @@
     <string name="student_id_none">No ID attached</string>
     <string name="student_id_load_failed">Couldn\'t load the ID. Close and try again.</string>
     <string name="user_review">Review</string>
+    <string name="user_detail_id_number">Student ID no.: %1$s</string>
     <string name="user_detail_year">Year: %1$s</string>
     <string name="user_detail_block">Block: %1$s</string>
     <string name="user_detail_profession">Profession: %1$s</string>

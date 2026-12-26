@@ -69,6 +69,10 @@ public class User {
     @SerializedName("id_image_path")
     private String idImagePath;
 
+    /** Student ID number (YYYY-CAJ-XXX) read from the school ID; null if none was read. */
+    @SerializedName("student_id_number")
+    private String studentIdNumber;
+
     @SerializedName("profession")
     private String profession;
 
@@ -158,6 +162,8 @@ public class User {
     public void setAddress(String address) { this.address = address; }
     public String getIdImagePath() { return idImagePath; }
     public void setIdImagePath(String idImagePath) { this.idImagePath = idImagePath; }
+    public String getStudentIdNumber() { return studentIdNumber; }
+    public void setStudentIdNumber(String studentIdNumber) { this.studentIdNumber = studentIdNumber; }
     public boolean hasIdImage() { return idImagePath != null && !idImagePath.isEmpty(); }
     public String getProfession() { return profession; }
     public void setProfession(String profession) { this.profession = profession; }

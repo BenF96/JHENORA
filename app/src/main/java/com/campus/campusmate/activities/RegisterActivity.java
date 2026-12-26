@@ -146,6 +146,23 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
     protected void setupObservers() {
         viewModel.studentIdImage.observe(this, this::showAttachedId);
 
+        viewModel.studentIdNumber.observe(this, number -> {
+            binding.tvStudentIdNumber.setVisibility(number != null ? View.VISIBLE : View.GONE);
+            binding.tvStudentIdNumber.setText(getString(R.string.student_id_number_check, number));
+        });
+
+        // A dialog, since these explain what to fix and are too long for a snackbar.
+        viewModel.studentIdError.observe(this, errorEvent -> {
+            Integer message = errorEvent != null ? errorEvent.getContentIfNotHandled() : null;
+            if (message != null) {
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.student_id_title)
+                        .setMessage(message)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+            }
+        });
+
         viewModel.isLoading.observe(this, loading -> {
             binding.progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
             binding.btnRegister.setEnabled(!loading);

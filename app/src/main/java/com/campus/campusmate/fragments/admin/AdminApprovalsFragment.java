@@ -247,6 +247,7 @@ public class AdminApprovalsFragment extends Fragment {
         details.add(user.getEmail());
         details.add(getString(R.string.user_detail_role, user.getDisplayRole()));
         addDetail(details, R.string.user_detail_department, user.getDepartment());
+        addDetail(details, R.string.user_detail_id_number, user.getStudentIdNumber());
         addDetail(details, R.string.user_detail_year, user.getYearLevel());
         addDetail(details, R.string.user_detail_block, user.getBlock());
         addDetail(details, R.string.user_detail_profession, user.getProfession());

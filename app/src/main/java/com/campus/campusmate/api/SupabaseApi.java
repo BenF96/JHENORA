@@ -97,6 +97,10 @@ public interface SupabaseApi {
             @QueryMap Map<String, String> filters,
             @Header("Range") String range);
 
+    /** Whether no account uses a student ID number yet: body {@code {"p_number": "YYYY-CAJ-XXX"}}. */
+    @POST("rest/v1/rpc/is_student_id_available")
+    Call<Boolean> isStudentIdAvailable(@Body Map<String, Object> params);
+
     /** Logs the caller's login/logout: body {@code {"p_action": "login"|"logout"}}. */
     @POST("rest/v1/rpc/log_activity")
     Call<Void> logActivity(@Body Map<String, Object> params);

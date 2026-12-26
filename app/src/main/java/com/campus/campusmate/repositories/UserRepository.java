@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.MutableLiveData;
 
+import com.campus.campusmate.R;
 import com.campus.campusmate.api.SupabaseApi;
 import com.campus.campusmate.api.SupabaseAuthApi;
 import com.campus.campusmate.api.dto.AuthRequest;
@@ -37,6 +38,9 @@ import retrofit2.Response;
 
 public class UserRepository extends BaseRepository {
 
+    /** Database index allowing one account per student ID; its name appears in the error. */
+    private static final String STUDENT_ID_UNIQUE_INDEX = "users_student_id_number_key";
+
     private static UserRepository instance;
     private Context appContext;
 
@@ -67,6 +71,34 @@ public class UserRepository extends BaseRepository {
         // Ensure no stale session interferes with the sign-up call.
         session.saveTokens(null, null);
 
+        String idNumber = userModel.getStudentIdNumber();
+        if (idNumber == null) {
+            signUp(sanitizedEmail, password, userModel, idImage, listener);
+            return;
+        }
+        // Checked before signing up, so a refused student isn't left with a login and no profile.
+        Map<String, Object> params = new HashMap<>();
+        params.put("p_number", idNumber);
+        enqueue(dataApi.isStudentIdAvailable(params), new OnResult<Boolean>() {
+            @Override
+            public void onSuccess(Boolean available) {
+                if (Boolean.TRUE.equals(available)) {
+                    signUp(sanitizedEmail, password, userModel, idImage, listener);
+                } else {
+                    listener.onError(appContext.getString(R.string.student_id_taken));
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                Timber.e("Student ID availability check failed: %s", message);
+                listener.onError(appContext.getString(R.string.student_id_lookup_failed));
+            }
+        });
+    }
+
+    private void signUp(String sanitizedEmail, String password, User userModel, @Nullable byte[] idImage,
+                        OnCompleteListener listener) {
         Timber.d("Registering new account via Supabase Auth");
 
         authApi.signUp(new AuthRequest(sanitizedEmail, password)).enqueue(new Callback<AuthResponse>() {
@@ -191,6 +223,7 @@ public class UserRepository extends BaseRepository {
         userData.put("organization_description", userModel.getOrganizationDescription());
         userData.put("organization_id", userModel.getOrganizationId());
         userData.put("id_image_path", idImagePath);
+        userData.put("student_id_number", userModel.getStudentIdNumber());
 
         dataApi.insertUserMap(userData, "return=minimal").enqueue(new Callback<Void>() {
             @Override
@@ -208,7 +241,10 @@ public class UserRepository extends BaseRepository {
                     }
                     Timber.e("Profile insert FAILED " + response.code() + ": " + errorBody);
                     session.saveTokens(null, null);
-                    listener.onError("Registration failed: " + errorBody);
+                    // Someone else registered the same ID since the check in registerUser.
+                    listener.onError(errorBody.contains(STUDENT_ID_UNIQUE_INDEX)
+                            ? appContext.getString(R.string.student_id_taken)
+                            : "Registration failed: " + errorBody);
                 }
             }
 
@@ -542,7 +578,9 @@ public class UserRepository extends BaseRepository {
 
             @Override
             public void onError(String message) {
-                listener.onError("Update failed");
+                // Re-approving a rejected student whose ID another account has used since.
+                listener.onError(message != null && message.contains(STUDENT_ID_UNIQUE_INDEX)
+                        ? appContext.getString(R.string.student_id_taken_admin) : "Update failed");
             }
         });
     }

@@ -312,6 +312,9 @@ public class AdminUsersFragment extends Fragment {
         if (user.getDepartment() != null && !user.getDepartment().isEmpty()) {
             details.append('\n').append(getString(R.string.user_detail_department, user.getDepartment()));
         }
+        if (user.getStudentIdNumber() != null) {
+            details.append('\n').append(getString(R.string.user_detail_id_number, user.getStudentIdNumber()));
+        }
 
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(name)

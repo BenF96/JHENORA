@@ -91,6 +91,7 @@ dependencies {
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
+    implementation(libs.mlkit.text.recognition)
     annotationProcessor(libs.glide.compiler)
     annotationProcessor(libs.room.compiler)
     testImplementation(libs.junit)

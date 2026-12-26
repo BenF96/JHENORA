@@ -327,7 +327,7 @@
 
     <!-- Student school ID (registration and admin review) -->
     <string name="student_id_title">School ID</string>
-    <string name="student_id_help">Attach a clear photo or PDF (first page) of your RSU student ID. The name on it must match the name you enter above. Only admins can see it.</string>
+    <string name="student_id_help">Attach a clear photo or PDF (first page) of your RSU student ID first, and your details are filled in for you. Your name and student ID number must match the ID. Only admins can see it.</string>
     <string name="student_id_attach">Attach your ID</string>
     <string name="student_id_change">Change ID</string>
     <string name="student_id_camera">Take a photo</string>
@@ -344,7 +344,13 @@
     <string name="student_id_unreadable">Couldn\'t read any text on that ID. Use a sharp, well-lit photo without glare.</string>
     <string name="student_id_not_school">That doesn\'t look like a Romblon State University ID. Attach the side showing the school and your name, in a clear photo.</string>
     <string name="student_id_no_number">Couldn\'t find your student ID number (like 2021-CAJ-001). Make sure the whole front of the ID is visible, sharp and free of glare.</string>
-    <string name="student_id_number_check">ID number: %1$s. If this doesn\'t match your ID, attach a clearer photo.</string>
+    <string name="student_id_filled">Details filled in from your ID. Please check them.</string>
+    <string name="student_id_number_hint">Student ID No. (e.g. 2021-CAJ-001)</string>
+    <string name="student_id_number_check">Number on your ID: %1$s. Enter your student ID number above to match it.</string>
+    <string name="student_id_number_match">Student ID number matches your ID: %1$s</string>
+    <string name="student_id_number_differs">The number you entered doesn\'t match your ID, which reads %1$s. Correct it, or attach a clearer photo.</string>
+    <string name="student_id_number_invalid">Enter your student ID number like 2021-CAJ-001</string>
+    <string name="student_id_number_mismatch">The student ID number you entered doesn\'t match your school ID. Enter it as printed on the ID, or attach a clearer photo.</string>
     <string name="student_id_taken">This student ID already has an account. Log in instead, or contact an admin if it isn\'t yours.</string>
     <string name="student_id_taken_admin">Another account already uses this student ID number</string>
     <string name="student_id_lookup_failed">Couldn\'t check your student ID number. Check your connection and try again.</string>

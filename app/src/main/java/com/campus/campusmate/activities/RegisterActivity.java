@@ -5,9 +5,12 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
@@ -21,6 +24,8 @@ import com.campus.campusmate.R;
 import com.campus.campusmate.base.BaseActivity;
 import com.campus.campusmate.databinding.ActivityRegisterBinding;
 import com.campus.campusmate.models.User;
+import com.campus.campusmate.utils.StudentIdDetails;
+import com.campus.campusmate.utils.StudentIdMatcher;
 import com.campus.campusmate.utils.UiUtils;
 import com.campus.campusmate.viewmodels.AuthViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -90,6 +95,7 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
         selectedRole = role;
         boolean isStudent = User.ROLE_STUDENT.equals(role);
 
+        binding.layoutStudentId.setVisibility(isStudent ? View.VISIBLE : View.GONE);
         binding.layoutStudentExtras.setVisibility(isStudent ? View.VISIBLE : View.GONE);
         binding.layoutFacultyExtras.setVisibility(isStudent ? View.GONE : View.VISIBLE);
 
@@ -142,13 +148,51 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
         }
     }
 
+    /** Fills in the form from the attached ID, leaving alone what the student typed themselves. */
+    private void fillDetails(StudentIdDetails details) {
+        StudentIdDetails before = viewModel.filledDetails;
+        fill(binding.etFirstName, before.firstName, details.firstName);
+        fill(binding.etMiddleName, before.middleName, details.middleName);
+        fill(binding.etLastName, before.lastName, details.lastName);
+        fill(binding.etStudentIdNumber, before.idNumber, details.idNumber);
+        String department = binding.acDepartment.getText().toString();
+        if (!details.department.isEmpty()
+                && (department.isEmpty() || department.equals(before.department))) {
+            binding.acDepartment.setText(details.department, false); // false keeps the list closed
+        }
+        viewModel.filledDetails = details;
+        showSnackbar(getString(R.string.student_id_filled));
+    }
+
+    private static void fill(TextView field, String before, String value) {
+        String current = field.getText().toString().trim();
+        if (current.isEmpty() || current.equals(before)) field.setText(value);
+    }
+
+    /** Shows whether the typed student ID number is the one read from the attached ID. */
+    private void showNumberCheck() {
+        String onId = viewModel.studentIdNumber.getValue();
+        binding.tvStudentIdNumber.setVisibility(onId != null ? View.VISIBLE : View.GONE);
+        if (onId == null) return;
+
+        String typed = StudentIdMatcher.normalizeIdNumber(binding.etStudentIdNumber.getText().toString());
+        int message = typed == null ? R.string.student_id_number_check
+                : typed.equals(onId) ? R.string.student_id_number_match
+                : R.string.student_id_number_differs;
+        binding.tvStudentIdNumber.setText(getString(message, onId));
+        binding.tvStudentIdNumber.setTextColor(getColor(
+                message == R.string.student_id_number_differs ? R.color.danger : R.color.text_primary));
+    }
+
     @Override
     protected void setupObservers() {
         viewModel.studentIdImage.observe(this, this::showAttachedId);
 
-        viewModel.studentIdNumber.observe(this, number -> {
-            binding.tvStudentIdNumber.setVisibility(number != null ? View.VISIBLE : View.GONE);
-            binding.tvStudentIdNumber.setText(getString(R.string.student_id_number_check, number));
+        viewModel.studentIdNumber.observe(this, number -> showNumberCheck());
+
+        viewModel.studentIdDetails.observe(this, event -> {
+            StudentIdDetails details = event != null ? event.getContentIfNotHandled() : null;
+            if (details != null) fillDetails(details);
         });
 
         // A dialog, since these explain what to fix and are too long for a snackbar.
@@ -185,6 +229,18 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
     private void setupListeners() {
         binding.btnRegister.setOnClickListener(v -> attemptRegister());
         binding.btnAttachId.setOnClickListener(v -> showIdOptions());
+        binding.etStudentIdNumber.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                showNumberCheck();
+            }
+        });
         binding.tvLogin.setOnClickListener(v -> finish());
         binding.btnBack.setOnClickListener(v -> onBackPressed());
     }
@@ -221,6 +277,13 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
         if (User.ROLE_STUDENT.equals(selectedRole)) {
             String year = binding.acYear.getText().toString();
             String block = binding.etBlock.getText().toString().trim();
+            String idNumber = StudentIdMatcher.normalizeIdNumber(
+                    binding.etStudentIdNumber.getText().toString());
+            if (idNumber == null) {
+                binding.etStudentIdNumber.requestFocus();
+                UiUtils.showToast(this, getString(R.string.student_id_number_invalid));
+                return;
+            }
             if (year.isEmpty()) {
                 UiUtils.showToast(this, "Year required");
                 return;
@@ -229,6 +292,7 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
                 UiUtils.showToast(this, getString(R.string.student_id_required));
                 return;
             }
+            user.setStudentIdNumber(idNumber);
             user.setYearLevel(year);
             user.setBlock(block);
         } else {

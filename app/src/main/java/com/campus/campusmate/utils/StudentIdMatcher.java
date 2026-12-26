@@ -52,9 +52,36 @@ public final class StudentIdMatcher {
         return matcher.find() ? digits(matcher.group(1)) + "-CAJ-" + digits(matcher.group(2)) : null;
     }
 
+    /**
+     * A student ID number typed by the student, written as YYYY-CAJ-XXX, or null if it isn't one.
+     * Upper or lower case and missing dashes are fine, but unlike {@link #findIdNumber} every digit
+     * has to be right.
+     */
+    public static String normalizeIdNumber(String typed) {
+        if (typed == null) return null;
+        String plain = typed.toUpperCase(Locale.ROOT).replaceAll("[\\s\\-\u2010-\u2015]", "");
+        return plain.matches("20[0-9]{2}CAJ[0-9]{3}")
+                ? plain.substring(0, 4) + "-CAJ-" + plain.substring(7) : null;
+    }
+
     private static String digits(String value) {
         return value.replace('O', '0').replace('Q', '0').replace('I', '1').replace('L', '1')
                 .replace('S', '5').replace('B', '8').replace('Z', '2');
+    }
+
+    /** The department whose course is on the ID, as one of the app's department codes, or "". */
+    static String findDepartment(String idText) {
+        List<String> text = words(idText);
+        if (text.contains("BTLED") || containsWord(text, "LIVELIHOOD")) return "BTLED";
+        if (text.contains("BSED") || containsWord(text, "SECONDARY")) return "BSED";
+        if (text.contains("BSIT")) return "BSIT";
+        if (containsWord(text, "TECHNOLOGY")) {
+            for (String word : text) {
+                // The start of "Information" is easily lost to glare.
+                if (word.endsWith("MATION") || containsWord(List.of(word), "INFORMATION")) return "BSIT";
+            }
+        }
+        return "";
     }
 
     /**

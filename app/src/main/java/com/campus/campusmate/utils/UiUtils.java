@@ -209,6 +209,11 @@ public final class UiUtils {
                 badge.setBackgroundResource(R.drawable.bg_status_rejected);
                 badge.setTextColor(badge.getContext().getColor(R.color.danger));
                 break;
+            case Announcement.STATUS_ARCHIVED:
+                badge.setText(R.string.status_archived);
+                badge.setBackgroundResource(R.drawable.bg_status_rejected);
+                badge.setTextColor(badge.getContext().getColor(R.color.danger));
+                break;
             default:
                 badge.setText(R.string.status_pending);
                 badge.setBackgroundResource(R.drawable.bg_status_pending);

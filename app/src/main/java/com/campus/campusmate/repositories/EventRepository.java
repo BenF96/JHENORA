@@ -76,14 +76,20 @@ public class EventRepository extends BaseRepository {
         });
     }
 
+    /**
+     * Deletes an event as far as the app is concerned by moving it to the archives, where
+     * admins can restore it or {@link #deleteEventPermanently delete it permanently}.
+     */
     public void deleteEvent(String id, String userId, String userName, OnSimpleListener listener) {
         Map<String, String> filter = new HashMap<>();
         filter.put("id", "eq." + id);
-        enqueue(dataApi.deleteEvent(filter), new OnResult<Void>() {
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("status", Event.STATUS_ARCHIVED);
+        enqueue(dataApi.patchEvent(filter, fields, "return=minimal"), new OnResult<Void>() {
             @Override
             public void onSuccess(Void body) {
                 logAudit(userId, userName, AuditLog.ACTION_DELETE,
-                        AuditLog.TARGET_EVENT, id, "Event deleted");
+                        AuditLog.TARGET_EVENT, id, "Event deleted (moved to archives)");
                 cache.removeEvent(id);
                 listener.onSuccess();
             }
@@ -93,6 +99,71 @@ public class EventRepository extends BaseRepository {
                 listener.onError("Delete failed");
             }
         });
+    }
+
+    /** Admin only: returns an archived event to {@code status}, the one it had before. */
+    public void restoreEvent(String id, String status, String adminId, String adminName,
+                           OnSimpleListener listener) {
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("status", status);
+        enqueue(dataApi.patchEvent(archivedFilter(id), fields, "return=minimal"), new OnResult<Void>() {
+            @Override
+            public void onSuccess(Void body) {
+                logAudit(adminId, adminName, AuditLog.ACTION_UPDATE,
+                        AuditLog.TARGET_EVENT, id, "Event restored from archives");
+                listener.onSuccess();
+            }
+
+            @Override
+            public void onError(String message) {
+                listener.onError("Restore failed");
+            }
+        });
+    }
+
+    /** Removes an archived event for good. Posts that aren't archived are left alone. */
+    public void deleteEventPermanently(String id, String adminId, String adminName,
+                                     OnSimpleListener listener) {
+        enqueue(dataApi.deleteEvent(archivedFilter(id)), new OnResult<Void>() {
+            @Override
+            public void onSuccess(Void body) {
+                logAudit(adminId, adminName, AuditLog.ACTION_DELETE,
+                        AuditLog.TARGET_EVENT, id, "Event permanently deleted");
+                listener.onSuccess();
+            }
+
+            @Override
+            public void onError(String message) {
+                listener.onError("Delete failed");
+            }
+        });
+    }
+
+    /** Loads one page of archived events, most recently archived first (admins see everyone's). */
+    public void fetchArchivedEventsPage(int offset, int limit, OnPageListener<Event> listener) {
+        Map<String, String> filter = new HashMap<>();
+        filter.put("status", "eq." + Event.STATUS_ARCHIVED);
+        // id breaks ties so page offsets stay stable.
+        filter.put("order", "archived_at.desc.nullslast,id.desc");
+        String range = offset + "-" + (offset + limit - 1);
+        enqueue(dataApi.getEvents("*", filter, range), new OnResult<List<Event>>() {
+            @Override
+            public void onSuccess(List<Event> body) {
+                listener.onLoaded(body != null ? body : new ArrayList<>());
+            }
+
+            @Override
+            public void onError(String message) {
+                listener.onError(message);
+            }
+        });
+    }
+
+    private static Map<String, String> archivedFilter(String id) {
+        Map<String, String> filter = new HashMap<>();
+        filter.put("id", "eq." + id);
+        filter.put("status", "eq." + Event.STATUS_ARCHIVED);
+        return filter;
     }
 
     public void approveEvent(String id, String adminId, String adminName, OnSimpleListener listener) {
@@ -298,6 +369,7 @@ public class EventRepository extends BaseRepository {
     public void observeUserEvents(String userId, MutableLiveData<List<Event>> liveData) {
         Map<String, String> filter = new HashMap<>();
         filter.put("author_id", "eq." + userId);
+        filter.put("status", "neq." + Event.STATUS_ARCHIVED);
         filter.put("order", "created_at.desc");
         fetchAllPages(
                 (range, callback) -> enqueue(dataApi.getEvents(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),
@@ -344,6 +416,7 @@ public class EventRepository extends BaseRepository {
 
     public void observeAllEvents(MutableLiveData<List<Event>> liveData) {
         Map<String, String> filter = new HashMap<>();
+        filter.put("status", "neq." + Event.STATUS_ARCHIVED);
         filter.put("order", "created_at.desc");
         fetchAllPages(
                 (range, callback) -> enqueue(dataApi.getEvents(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),

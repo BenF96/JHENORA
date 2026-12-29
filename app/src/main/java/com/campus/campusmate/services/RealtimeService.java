@@ -214,6 +214,10 @@ public class RealtimeService extends Service {
             String authorId = stringField(newRow, "author_id");
             if (status == null || authorId == null || !authorId.equals(session.getUserId())) return;
 
+            // Restored from the archives: its old status is back, but nobody just decided it.
+            String restoredAt = stringField(newRow, "restored_at");
+            if (restoredAt != null && restoredAt.equals(stringField(newRow, "updated_at"))) return;
+
             boolean isEvent = Constants.DB_EVENTS.equals(table);
             String id = stringField(newRow, "id");
             String title = stringField(newRow, "title");

@@ -142,6 +142,11 @@ create table if not exists public.announcements (
     -- picker, unlike the free-text when_info) — drives Live Display's time-bomb
     -- expiry; unset (null) falls back to a fixed age cutoff from created_at.
     event_date        bigint,
+    -- Set by prevent_status_change_by_non_admin() when the post is archived (deleted in the app).
+    archived_from_status text,
+    archived_at       bigint,
+    archived_by       text,
+    restored_at       bigint,
     created_at        bigint not null,
     updated_at        bigint,
     approved_at       bigint
@@ -153,6 +158,7 @@ create index if not exists idx_announcements_department on public.announcements(
 create index if not exists idx_announcements_author on public.announcements(author_id);
 create index if not exists idx_announcements_author_role on public.announcements(author_role);
 create index if not exists idx_announcements_created_at on public.announcements(created_at);
+create index if not exists idx_announcements_archived_at on public.announcements(archived_at) where status = 'archived';
 
 -- ============================================================
 -- events
@@ -179,6 +185,11 @@ create table if not exists public.events (
     approved_by         text,
     start_date          bigint,
     end_date            bigint,
+    -- Set by prevent_status_change_by_non_admin() when the post is archived (deleted in the app).
+    archived_from_status text,
+    archived_at       bigint,
+    archived_by       text,
+    restored_at       bigint,
     created_at          bigint not null,
     updated_at          bigint,
     approved_at         bigint
@@ -190,6 +201,7 @@ create index if not exists idx_events_department on public.events(department);
 create index if not exists idx_events_author on public.events(author_id);
 create index if not exists idx_events_author_role on public.events(author_role);
 create index if not exists idx_events_created_at on public.events(created_at);
+create index if not exists idx_events_archived_at on public.events(archived_at) where status = 'archived';
 create index if not exists idx_events_start_date on public.events(start_date);
 
 -- ============================================================
@@ -360,17 +372,45 @@ create trigger trg_users_prevent_privilege_escalation
     before update on public.users
     for each row execute function public.prevent_privilege_escalation();
 
+-- Deleting a post in the app archives it (status 'archived'): authors may do that to their
+-- own posts, but only admins can restore one or change its status any other way. The
+-- archive columns are always stamped here, so clients can't set them. A restore sets
+-- restored_at = updated_at, which tells the app not to announce it as a new approval.
 create or replace function public.prevent_status_change_by_non_admin()
 returns trigger
 language plpgsql security definer set search_path = public
 as $$
+declare
+    v_now       bigint  := (extract(epoch from clock_timestamp()) * 1000)::bigint;
+    v_archiving boolean := new.status = 'archived' and old.status is distinct from 'archived';
+    v_restoring boolean := old.status = 'archived' and new.status is distinct from 'archived';
 begin
     if not public.is_admin() then
-        if new.status is distinct from old.status
+        if (new.status is distinct from old.status and not v_archiving)
            or new.approved_by is distinct from old.approved_by
            or new.approved_at is distinct from old.approved_at then
             raise exception 'Only admins can change approval status';
         end if;
+    end if;
+
+    if v_archiving then
+        new.archived_from_status := old.status;
+        new.archived_at := v_now;
+        new.archived_by := (
+            select coalesce(nullif(trim(concat_ws(' ', first_name, last_name)), ''), email)
+            from public.users where uid = auth.uid());
+        new.restored_at := old.restored_at;
+    elsif v_restoring then
+        new.archived_from_status := null;
+        new.archived_at := null;
+        new.archived_by := null;
+        new.restored_at := v_now;
+        new.updated_at := v_now;
+    else
+        new.archived_from_status := old.archived_from_status;
+        new.archived_at := old.archived_at;
+        new.archived_by := old.archived_by;
+        new.restored_at := old.restored_at;
     end if;
     return new;
 end;
@@ -385,6 +425,38 @@ drop trigger if exists trg_events_prevent_status_change on public.events;
 create trigger trg_events_prevent_status_change
     before update on public.events
     for each row execute function public.prevent_status_change_by_non_admin();
+
+-- New posts from non-admins always start as pending, with no approval or archive details,
+-- whatever the client sends. Without a signed-in user (SQL Editor, service role) rows are
+-- left as given; RLS already stops anonymous API inserts.
+create or replace function public.force_new_post_pending()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+begin
+    if auth.uid() is not null and not public.is_admin() then
+        new.status := 'pending';
+        new.approved_by := null;
+        new.approved_at := null;
+        new.rejection_reason := null;
+        new.archived_from_status := null;
+        new.archived_at := null;
+        new.archived_by := null;
+        new.restored_at := null;
+    end if;
+    return new;
+end;
+$$;
+
+drop trigger if exists trg_announcements_force_pending on public.announcements;
+create trigger trg_announcements_force_pending
+    before insert on public.announcements
+    for each row execute function public.force_new_post_pending();
+
+drop trigger if exists trg_events_force_pending on public.events;
+create trigger trg_events_force_pending
+    before insert on public.events
+    for each row execute function public.force_new_post_pending();
 
 -- Titles are capped at 150 characters so they always fit a Live Display card
 -- (mirrors Constants.MAX_TITLE_LENGTH). Checked only when a title is created or

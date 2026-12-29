@@ -86,6 +86,7 @@
     <string name="status_pending">Pending</string>
     <string name="status_approved">Approved</string>
     <string name="status_rejected">Rejected</string>
+    <string name="status_archived">Archived</string>
 
     <string name="label_title">Title</string>
     <string name="label_what">What</string>
@@ -184,14 +185,13 @@
     <string name="success_post_submitted">Post submitted for approval.</string>
     <string name="success_post_approved">Post approved successfully.</string>
     <string name="success_post_rejected">Post rejected.</string>
-    <string name="success_post_deleted">Post deleted.</string>
     <string name="success_otp_sent">If an account exists for this email, a verification code has been sent.</string>
     <string name="success_password_reset_complete">Password reset successful. Please log in.</string>
 
     <string name="dialog_confirm_logout">Logout</string>
     <string name="dialog_confirm_logout_msg">Are you sure you want to logout?</string>
     <string name="dialog_confirm_delete">Delete Post</string>
-    <string name="dialog_confirm_delete_msg">This action cannot be undone. Delete this post?</string>
+    <string name="dialog_confirm_delete_msg">This removes the post for everyone and moves it to the archives, where an admin can restore it.</string>
     <string name="dialog_confirm_approve">Approve Post</string>
     <string name="dialog_confirm_approve_msg">Approve this post and make it visible to users?</string>
     <string name="dialog_confirm_reject">Reject Post</string>
@@ -447,6 +447,23 @@
     <string name="approval_history_approved_by">Approved by %1$s · %2$s</string>
     <string name="approval_history_rejected_by">Rejected by %1$s · %2$s</string>
     <string name="approval_history_unknown_admin">an admin</string>
+
+    <!-- Admin > Archives (deleted announcements and events) -->
+    <string name="archives_title">Archives</string>
+    <string name="archives_card_subtitle">Deleted announcements and events</string>
+    <string name="archives_empty_announcements">No deleted announcements.</string>
+    <string name="archives_empty_events">No deleted events.</string>
+    <string name="archives_load_failed">Couldn\'t load the archives. Pull down to retry.</string>
+    <string name="archives_deleted_by">Deleted by %1$s · %2$s</string>
+    <string name="archives_unknown_person">an unknown user</string>
+    <string name="archives_was_status">Was %1$s</string>
+    <string name="archives_restore">Restore</string>
+    <string name="archives_restore_title">Restore this post?</string>
+    <string name="archives_restore_message">\"%1$s\" goes back to where it was, with its previous status: %2$s.</string>
+    <string name="archives_delete_forever">Delete forever</string>
+    <string name="archives_delete_title">Delete forever?</string>
+    <string name="archives_delete_message">\"%1$s\" and its view history will be permanently removed. This can\'t be undone.</string>
+    <string name="archives_detail_notice">This post was deleted and is in the archives. Only admins and its author can see it.</string>
 
     <!-- Admin Viewers screen -->
     <string name="title_post_viewers">Viewers</string>

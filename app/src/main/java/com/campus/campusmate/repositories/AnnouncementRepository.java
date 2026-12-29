@@ -80,14 +80,20 @@ public class AnnouncementRepository extends BaseRepository {
         });
     }
 
+    /**
+     * Deletes an announcement as far as the app is concerned by moving it to the archives, where
+     * admins can restore it or {@link #deleteAnnouncementPermanently delete it permanently}.
+     */
     public void deleteAnnouncement(String id, String userId, String userName, OnSimpleListener listener) {
         Map<String, String> filter = new HashMap<>();
         filter.put("id", "eq." + id);
-        enqueue(dataApi.deleteAnnouncement(filter), new OnResult<Void>() {
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("status", Announcement.STATUS_ARCHIVED);
+        enqueue(dataApi.patchAnnouncement(filter, fields, "return=minimal"), new OnResult<Void>() {
             @Override
             public void onSuccess(Void body) {
                 logAudit(userId, userName, AuditLog.ACTION_DELETE,
-                        AuditLog.TARGET_ANNOUNCEMENT, id, "Announcement deleted");
+                        AuditLog.TARGET_ANNOUNCEMENT, id, "Announcement deleted (moved to archives)");
                 cache.removeAnnouncement(id);
                 listener.onSuccess();
             }
@@ -97,6 +103,71 @@ public class AnnouncementRepository extends BaseRepository {
                 listener.onError("Delete failed");
             }
         });
+    }
+
+    /** Admin only: returns an archived announcement to {@code status}, the one it had before. */
+    public void restoreAnnouncement(String id, String status, String adminId, String adminName,
+                           OnSimpleListener listener) {
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("status", status);
+        enqueue(dataApi.patchAnnouncement(archivedFilter(id), fields, "return=minimal"), new OnResult<Void>() {
+            @Override
+            public void onSuccess(Void body) {
+                logAudit(adminId, adminName, AuditLog.ACTION_UPDATE,
+                        AuditLog.TARGET_ANNOUNCEMENT, id, "Announcement restored from archives");
+                listener.onSuccess();
+            }
+
+            @Override
+            public void onError(String message) {
+                listener.onError("Restore failed");
+            }
+        });
+    }
+
+    /** Removes an archived announcement for good. Posts that aren't archived are left alone. */
+    public void deleteAnnouncementPermanently(String id, String adminId, String adminName,
+                                     OnSimpleListener listener) {
+        enqueue(dataApi.deleteAnnouncement(archivedFilter(id)), new OnResult<Void>() {
+            @Override
+            public void onSuccess(Void body) {
+                logAudit(adminId, adminName, AuditLog.ACTION_DELETE,
+                        AuditLog.TARGET_ANNOUNCEMENT, id, "Announcement permanently deleted");
+                listener.onSuccess();
+            }
+
+            @Override
+            public void onError(String message) {
+                listener.onError("Delete failed");
+            }
+        });
+    }
+
+    /** Loads one page of archived announcements, most recently archived first (admins see everyone's). */
+    public void fetchArchivedAnnouncementsPage(int offset, int limit, OnPageListener<Announcement> listener) {
+        Map<String, String> filter = new HashMap<>();
+        filter.put("status", "eq." + Announcement.STATUS_ARCHIVED);
+        // id breaks ties so page offsets stay stable.
+        filter.put("order", "archived_at.desc.nullslast,id.desc");
+        String range = offset + "-" + (offset + limit - 1);
+        enqueue(dataApi.getAnnouncements("*", filter, range), new OnResult<List<Announcement>>() {
+            @Override
+            public void onSuccess(List<Announcement> body) {
+                listener.onLoaded(body != null ? body : new ArrayList<>());
+            }
+
+            @Override
+            public void onError(String message) {
+                listener.onError(message);
+            }
+        });
+    }
+
+    private static Map<String, String> archivedFilter(String id) {
+        Map<String, String> filter = new HashMap<>();
+        filter.put("id", "eq." + id);
+        filter.put("status", "eq." + Announcement.STATUS_ARCHIVED);
+        return filter;
     }
 
     public void approveAnnouncement(String id, String adminId, String adminName, OnSimpleListener listener) {
@@ -294,6 +365,7 @@ public class AnnouncementRepository extends BaseRepository {
     public void observeUserAnnouncements(String userId, MutableLiveData<List<Announcement>> liveData) {
         Map<String, String> filter = new HashMap<>();
         filter.put("author_id", "eq." + userId);
+        filter.put("status", "neq." + Announcement.STATUS_ARCHIVED);
         filter.put("order", "created_at.desc");
         fetchAllPages(
                 (range, callback) -> enqueue(dataApi.getAnnouncements(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),
@@ -312,6 +384,7 @@ public class AnnouncementRepository extends BaseRepository {
 
     public void observeAllAnnouncements(MutableLiveData<List<Announcement>> liveData) {
         Map<String, String> filter = new HashMap<>();
+        filter.put("status", "neq." + Announcement.STATUS_ARCHIVED);
         filter.put("order", "created_at.desc");
         fetchAllPages(
                 (range, callback) -> enqueue(dataApi.getAnnouncements(SupabaseApi.SELECT_POSTS_WITH_VIEWS, filter, range), callback),

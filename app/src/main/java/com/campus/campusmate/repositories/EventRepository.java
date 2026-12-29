@@ -89,7 +89,7 @@ public class EventRepository extends BaseRepository {
             @Override
             public void onSuccess(Void body) {
                 logAudit(userId, userName, AuditLog.ACTION_DELETE,
-                        AuditLog.TARGET_EVENT, id, "Event deleted (moved to archives)");
+                        AuditLog.TARGET_EVENT, id, "Event moved to archives");
                 cache.removeEvent(id);
                 listener.onSuccess();
             }

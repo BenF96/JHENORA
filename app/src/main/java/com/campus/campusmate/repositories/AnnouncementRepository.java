@@ -93,7 +93,7 @@ public class AnnouncementRepository extends BaseRepository {
             @Override
             public void onSuccess(Void body) {
                 logAudit(userId, userName, AuditLog.ACTION_DELETE,
-                        AuditLog.TARGET_ANNOUNCEMENT, id, "Announcement deleted (moved to archives)");
+                        AuditLog.TARGET_ANNOUNCEMENT, id, "Announcement moved to archives");
                 cache.removeAnnouncement(id);
                 listener.onSuccess();
             }

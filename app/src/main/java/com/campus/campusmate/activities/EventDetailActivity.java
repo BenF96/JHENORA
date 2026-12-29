@@ -21,7 +21,6 @@ import com.campus.campusmate.utils.DateUtils;
 import com.campus.campusmate.utils.DepartmentLogos;
 import com.campus.campusmate.utils.UiUtils;
 import com.campus.campusmate.viewmodels.EventViewModel;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class EventDetailActivity extends BaseActivity<ActivityEventDetailBinding> {
 
@@ -133,7 +132,7 @@ public class EventDetailActivity extends BaseActivity<ActivityEventDetailBinding
             return;
         }
         binding.btnEdit.setText(R.string.btn_edit);
-        binding.btnDelete.setText(R.string.btn_delete);
+        binding.btnDelete.setText(session.isAdmin() ? R.string.archives_archive : R.string.btn_delete);
 
         boolean canManage = session.isAdmin()
                 || (session.getUserId() != null && session.getUserId().equals(e.getAuthorId()));
@@ -165,13 +164,8 @@ public class EventDetailActivity extends BaseActivity<ActivityEventDetailBinding
     }
 
     private void confirmDelete(Event e) {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.dialog_confirm_delete)
-                .setMessage(R.string.dialog_confirm_delete_msg)
-                .setPositiveButton(R.string.btn_delete, (d, w) ->
-                        viewModel.deleteEvent(e.getId(), session.getUserId(), session.getUserName()))
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
+        ArchiveDialogs.confirmArchive(this, session.isAdmin(), () ->
+                viewModel.deleteEvent(e.getId(), session.getUserId(), session.getUserName()));
     }
 
     private void setField(android.widget.TextView tv, String value) {

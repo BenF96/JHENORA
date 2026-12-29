@@ -20,6 +20,7 @@ import com.campus.campusmate.adapters.AnnouncementAdapter;
 import com.campus.campusmate.databinding.FragmentAdminContentBinding;
 import com.campus.campusmate.models.Announcement;
 import com.campus.campusmate.models.FeedFilter;
+import com.campus.campusmate.utils.ArchiveDialogs;
 import com.campus.campusmate.utils.Constants;
 import com.campus.campusmate.utils.PostFilters;
 import com.campus.campusmate.utils.SessionManager;
@@ -101,8 +102,8 @@ public class AdminAnnouncementsFragment extends Fragment {
             public void onItemLongClick(Announcement a, View anchor) {
                 new MaterialAlertDialogBuilder(requireContext())
                         .setTitle("Admin Actions")
-                        .setItems(new String[]{"Delete Announcement"}, (dialog, which) -> {
-                            if (which == 0) confirmDelete(a);
+                        .setItems(new String[]{getString(R.string.archives_archive_action)}, (dialog, which) -> {
+                            if (which == 0) confirmArchive(a);
                         })
                         .show();
             }
@@ -110,15 +111,9 @@ public class AdminAnnouncementsFragment extends Fragment {
         binding.rvContent.setAdapter(adapter);
     }
 
-    private void confirmDelete(Announcement a) {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.dialog_confirm_delete)
-                .setMessage(R.string.dialog_confirm_delete_msg)
-                .setPositiveButton(R.string.btn_delete, (d, w) -> {
-                    viewModel.deleteAnnouncement(a.getId(), session.getUserId(), session.getUserName());
-                })
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
+    private void confirmArchive(Announcement a) {
+        ArchiveDialogs.confirmArchive(requireContext(), true, () ->
+                viewModel.deleteAnnouncement(a.getId(), session.getUserId(), session.getUserName()));
     }
 
     private void setupFilters() {

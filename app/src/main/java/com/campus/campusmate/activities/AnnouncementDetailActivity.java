@@ -12,7 +12,9 @@ import com.campus.campusmate.R;
 import com.campus.campusmate.base.BaseActivity;
 import com.campus.campusmate.databinding.ActivityAnnouncementDetailBinding;
 import com.campus.campusmate.models.Announcement;
+import com.campus.campusmate.models.ArchivedPost;
 import com.campus.campusmate.models.PostView;
+import com.campus.campusmate.utils.ArchiveDialogs;
 import com.campus.campusmate.utils.Constants;
 import com.campus.campusmate.utils.DateUtils;
 import com.campus.campusmate.utils.DepartmentLogos;
@@ -68,7 +70,7 @@ public class AnnouncementDetailActivity extends BaseActivity<ActivityAnnouncemen
         viewModel.successMessage.observe(this, msgEvent -> {
             String msg = msgEvent != null ? msgEvent.getContentIfNotHandled() : null;
             if (msg != null) {
-                UiUtils.showToast(this, getString(R.string.success_post_deleted));
+                UiUtils.showToast(this, msg);
                 finish();
             }
         });
@@ -122,6 +124,15 @@ public class AnnouncementDetailActivity extends BaseActivity<ActivityAnnouncemen
             binding.tvApprovedBy.setVisibility(View.GONE);
         }
 
+        boolean archived = a.isArchived();
+        binding.tvArchived.setVisibility(archived ? View.VISIBLE : View.GONE);
+        if (archived) {
+            bindArchivedActions(a);
+            return;
+        }
+        binding.btnEdit.setText(R.string.btn_edit);
+        binding.btnDelete.setText(R.string.btn_delete);
+
         boolean canManage = session.isAdmin()
                 || (session.getUserId() != null && session.getUserId().equals(a.getAuthorId()));
         binding.layoutOwnerActions.setVisibility(canManage ? View.VISIBLE : View.GONE);
@@ -135,6 +146,20 @@ public class AnnouncementDetailActivity extends BaseActivity<ActivityAnnouncemen
             });
             binding.btnDelete.setOnClickListener(v -> confirmDelete(a));
         }
+    }
+
+    /** An archived post can't be edited: admins get Restore and Delete permanently instead. */
+    private void bindArchivedActions(Announcement a) {
+        binding.layoutOwnerActions.setVisibility(session.isAdmin() ? View.VISIBLE : View.GONE);
+        binding.btnEdit.setText(R.string.archives_restore);
+        binding.btnDelete.setText(R.string.archives_delete_forever);
+        ArchivedPost post = ArchivedPost.from(a);
+        binding.btnEdit.setOnClickListener(v -> ArchiveDialogs.confirmRestore(this, post, () ->
+                viewModel.restoreAnnouncement(post.getId(), post.getRestoreStatus(),
+                        session.getUserId(), session.getUserName())));
+        binding.btnDelete.setOnClickListener(v -> ArchiveDialogs.confirmDeletePermanently(this, post, () ->
+                viewModel.deleteAnnouncementPermanently(post.getId(),
+                        session.getUserId(), session.getUserName())));
     }
 
     private void confirmDelete(Announcement a) {

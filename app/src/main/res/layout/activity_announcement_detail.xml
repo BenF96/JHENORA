@@ -306,6 +306,18 @@
                 android:textSize="@dimen/text_sm"
                 android:visibility="gone" />
 
+            <TextView
+                android:id="@+id/tv_archived"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:background="@drawable/bg_status_rejected"
+                android:padding="@dimen/spacing_md"
+                android:text="@string/archives_detail_notice"
+                android:textColor="@color/danger"
+                android:textSize="@dimen/text_sm"
+                android:visibility="gone" />
+
             <!-- Owner/admin actions -->
             <LinearLayout
                 android:id="@+id/layout_owner_actions"

@@ -255,6 +255,38 @@ public class AnnouncementViewModel extends BaseViewModel {
         });
     }
 
+    public void restoreAnnouncement(String id, String status, String adminId, String adminName) {
+        setLoading(true);
+        repo.restoreAnnouncement(id, status, adminId, adminName, new AnnouncementRepository.OnSimpleListener() {
+            @Override
+            public void onSuccess() {
+                setLoading(false);
+                successMessage.postValue(new com.campus.campusmate.utils.Event<>("Announcement restored"));
+            }
+
+            @Override
+            public void onError(String message) {
+                setError(message);
+            }
+        });
+    }
+
+    public void deleteAnnouncementPermanently(String id, String adminId, String adminName) {
+        setLoading(true);
+        repo.deleteAnnouncementPermanently(id, adminId, adminName, new AnnouncementRepository.OnSimpleListener() {
+            @Override
+            public void onSuccess() {
+                setLoading(false);
+                successMessage.postValue(new com.campus.campusmate.utils.Event<>("Announcement permanently deleted"));
+            }
+
+            @Override
+            public void onError(String message) {
+                setError(message);
+            }
+        });
+    }
+
     public void approveAnnouncement(String id, String adminId, String adminName) {
         setLoading(true);
         repo.approveAnnouncement(id, adminId, adminName, new AnnouncementRepository.OnSimpleListener() {

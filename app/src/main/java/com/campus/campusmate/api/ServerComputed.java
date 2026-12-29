@@ -7,8 +7,8 @@ import java.lang.annotation.Target;
 
 /**
  * Marks a model field the server computes (e.g. a PostgREST computed column such as
- * {@code view_count}). It is read from responses but never sent in request bodies, since
- * the table has no such column and PostgREST would reject the insert.
+ * {@code view_count}, or the archive columns a trigger stamps). It is read from responses
+ * but never sent in request bodies: PostgREST rejects inserts naming a computed column.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)

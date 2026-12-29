@@ -47,6 +47,16 @@ public class Announcement {
     private long createdAt;
     private long updatedAt;
     private long approvedAt;
+    /** Status the post had before it was archived (deleted), i.e. what a restore returns it to. */
+    @com.campus.campusmate.api.ServerComputed
+    private String archivedFromStatus;
+    @com.campus.campusmate.api.ServerComputed
+    private long archivedAt;
+    /** Name of whoever archived the post. */
+    @com.campus.campusmate.api.ServerComputed
+    private String archivedBy;
+    @com.campus.campusmate.api.ServerComputed
+    private long restoredAt;
 
     public Announcement() {}
 
@@ -61,6 +71,14 @@ public class Announcement {
         this.createdAt = System.currentTimeMillis();
         this.updatedAt = System.currentTimeMillis();
     }
+
+    public boolean isArchived() { return STATUS_ARCHIVED.equals(status); }
+
+    /**
+     * Whether the latest change to this post was an admin restoring it from the archives, in
+     * which case its status isn't a new approval decision to notify the author about.
+     */
+    public boolean wasJustRestored() { return restoredAt > 0 && restoredAt == updatedAt; }
 
     public boolean isPending() { return STATUS_PENDING.equals(status); }
     public boolean isApproved() { return STATUS_APPROVED.equals(status); }
@@ -126,6 +144,9 @@ public class Announcement {
     public void setCreatedAt(long createdAt) { this.createdAt = createdAt; }
     public long getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(long updatedAt) { this.updatedAt = updatedAt; }
+    public String getArchivedFromStatus() { return archivedFromStatus; }
+    public long getArchivedAt() { return archivedAt; }
+    public String getArchivedBy() { return archivedBy; }
     public long getApprovedAt() { return approvedAt; }
     public void setApprovedAt(long approvedAt) { this.approvedAt = approvedAt; }
 }

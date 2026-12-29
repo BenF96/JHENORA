@@ -34,6 +34,7 @@ public class AdminHomeFragment extends BaseFragment<FragmentAdminHomeBinding> {
         binding.cardDepts.setOnClickListener(v -> notifySelected(6));
         binding.cardLiveDisplay.setOnClickListener(v -> notifySelected(7));
         binding.cardActivity.setOnClickListener(v -> notifySelected(8));
+        binding.cardArchives.setOnClickListener(v -> notifySelected(9));
     }
 
     @Override

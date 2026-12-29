@@ -173,6 +173,7 @@ public class SyncWorker extends Worker {
 
         if (!firstRun && aResponse.isSuccessful() && aResponse.body() != null) {
             for (Announcement a : aResponse.body()) {
+                if (a.wasJustRestored()) continue;
                 if (Announcement.STATUS_APPROVED.equals(a.getStatus())) {
                     NotificationHelper.notifyPostApproved(context, "Announcement Approved",
                             "Your post \"" + a.getTitle() + "\" is now live.", a.getId());
@@ -195,6 +196,7 @@ public class SyncWorker extends Worker {
 
         if (!firstRun && eResponse.isSuccessful() && eResponse.body() != null) {
             for (Event e : eResponse.body()) {
+                if (e.wasJustRestored()) continue;
                 if (Event.STATUS_APPROVED.equals(e.getStatus())) {
                     NotificationHelper.notifyPostApproved(context, "Event Approved",
                             "Your event \"" + e.getTitle() + "\" is now live.", e.getId());

@@ -257,6 +257,38 @@ public class EventViewModel extends BaseViewModel {
         });
     }
 
+    public void restoreEvent(String id, String status, String adminId, String adminName) {
+        setLoading(true);
+        repo.restoreEvent(id, status, adminId, adminName, new EventRepository.OnSimpleListener() {
+            @Override
+            public void onSuccess() {
+                setLoading(false);
+                successMessage.postValue(new com.campus.campusmate.utils.Event<>("Event restored"));
+            }
+
+            @Override
+            public void onError(String message) {
+                setError(message);
+            }
+        });
+    }
+
+    public void deleteEventPermanently(String id, String adminId, String adminName) {
+        setLoading(true);
+        repo.deleteEventPermanently(id, adminId, adminName, new EventRepository.OnSimpleListener() {
+            @Override
+            public void onSuccess() {
+                setLoading(false);
+                successMessage.postValue(new com.campus.campusmate.utils.Event<>("Event permanently deleted"));
+            }
+
+            @Override
+            public void onError(String message) {
+                setError(message);
+            }
+        });
+    }
+
     public void approveEvent(String id, String adminId, String adminName) {
         setLoading(true);
         repo.approveEvent(id, adminId, adminName, new EventRepository.OnSimpleListener() {

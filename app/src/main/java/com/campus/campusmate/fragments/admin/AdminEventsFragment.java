@@ -20,6 +20,7 @@ import com.campus.campusmate.adapters.EventAdapter;
 import com.campus.campusmate.databinding.FragmentAdminContentBinding;
 import com.campus.campusmate.models.Event;
 import com.campus.campusmate.models.FeedFilter;
+import com.campus.campusmate.utils.ArchiveDialogs;
 import com.campus.campusmate.utils.Constants;
 import com.campus.campusmate.utils.PostFilters;
 import com.campus.campusmate.utils.SessionManager;
@@ -101,8 +102,8 @@ public class AdminEventsFragment extends Fragment {
             public void onItemLongClick(Event e, View anchor) {
                 new MaterialAlertDialogBuilder(requireContext())
                         .setTitle("Admin Actions")
-                        .setItems(new String[]{"Delete Event"}, (dialog, which) -> {
-                            if (which == 0) confirmDelete(e);
+                        .setItems(new String[]{getString(R.string.archives_archive_action)}, (dialog, which) -> {
+                            if (which == 0) confirmArchive(e);
                         })
                         .show();
             }
@@ -110,15 +111,9 @@ public class AdminEventsFragment extends Fragment {
         binding.rvContent.setAdapter(adapter);
     }
 
-    private void confirmDelete(Event e) {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.dialog_confirm_delete)
-                .setMessage(R.string.dialog_confirm_delete_msg)
-                .setPositiveButton(R.string.btn_delete, (d, w) -> {
-                    viewModel.deleteEvent(e.getId(), session.getUserId(), session.getUserName());
-                })
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
+    private void confirmArchive(Event e) {
+        ArchiveDialogs.confirmArchive(requireContext(), true, () ->
+                viewModel.deleteEvent(e.getId(), session.getUserId(), session.getUserName()));
     }
 
     private void setupFilters() {

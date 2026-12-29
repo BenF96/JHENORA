@@ -12,6 +12,20 @@ public final class ArchiveDialogs {
 
     private ArchiveDialogs() {}
 
+    /**
+     * Confirms taking a live post down. Admins are asked to archive it; authors, who can't open
+     * the archives or restore from them, are asked to delete it. Both move it to the archives.
+     */
+    public static void confirmArchive(Context context, boolean isAdmin, Runnable onConfirm) {
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(isAdmin ? R.string.archives_archive_title : R.string.dialog_confirm_delete)
+                .setMessage(isAdmin ? R.string.archives_archive_message : R.string.dialog_confirm_delete_msg)
+                .setPositiveButton(isAdmin ? R.string.archives_archive : R.string.btn_delete,
+                        (d, w) -> onConfirm.run())
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
     public static void confirmRestore(Context context, ArchivedPost post, Runnable onConfirm) {
         new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.archives_restore_title)

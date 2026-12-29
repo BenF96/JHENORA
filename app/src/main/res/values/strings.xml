@@ -448,22 +448,26 @@
     <string name="approval_history_rejected_by">Rejected by %1$s · %2$s</string>
     <string name="approval_history_unknown_admin">an admin</string>
 
-    <!-- Admin > Archives (deleted announcements and events) -->
+    <!-- Admin > Archives (archived announcements and events) -->
     <string name="archives_title">Archives</string>
-    <string name="archives_card_subtitle">Deleted announcements and events</string>
-    <string name="archives_empty_announcements">No deleted announcements.</string>
-    <string name="archives_empty_events">No deleted events.</string>
+    <string name="archives_card_subtitle">Archived announcements and events</string>
+    <string name="archives_empty_announcements">No archived announcements.</string>
+    <string name="archives_empty_events">No archived events.</string>
     <string name="archives_load_failed">Couldn\'t load the archives. Pull down to retry.</string>
-    <string name="archives_deleted_by">Deleted by %1$s · %2$s</string>
+    <string name="archives_deleted_by">Archived by %1$s · %2$s</string>
     <string name="archives_unknown_person">an unknown user</string>
     <string name="archives_was_status">Was %1$s</string>
+    <string name="archives_archive">Archive</string>
+    <string name="archives_archive_action">Move to archives</string>
+    <string name="archives_archive_title">Archive this post?</string>
+    <string name="archives_archive_message">It will be hidden from everyone and moved to Archives. You can restore it or delete it forever from there.</string>
     <string name="archives_restore">Restore</string>
     <string name="archives_restore_title">Restore this post?</string>
     <string name="archives_restore_message">\"%1$s\" goes back to where it was, with its previous status: %2$s.</string>
     <string name="archives_delete_forever">Delete forever</string>
     <string name="archives_delete_title">Delete forever?</string>
     <string name="archives_delete_message">\"%1$s\" and its view history will be permanently removed. This can\'t be undone.</string>
-    <string name="archives_detail_notice">This post was deleted and is in the archives. Only admins and its author can see it.</string>
+    <string name="archives_detail_notice">This post is in the archives. Only admins and its author can see it.</string>
 
     <!-- Admin Viewers screen -->
     <string name="title_post_viewers">Viewers</string>

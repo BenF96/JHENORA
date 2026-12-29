@@ -247,7 +247,7 @@ public class EventViewModel extends BaseViewModel {
             @Override
             public void onSuccess() {
                 setLoading(false);
-                successMessage.postValue(new com.campus.campusmate.utils.Event<>("Event deleted"));
+                successMessage.postValue(new com.campus.campusmate.utils.Event<>("Event moved to archives"));
             }
 
             @Override

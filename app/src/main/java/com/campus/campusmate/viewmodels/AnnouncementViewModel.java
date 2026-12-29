@@ -245,7 +245,7 @@ public class AnnouncementViewModel extends BaseViewModel {
             @Override
             public void onSuccess() {
                 setLoading(false);
-                successMessage.postValue(new com.campus.campusmate.utils.Event<>("Announcement deleted"));
+                successMessage.postValue(new com.campus.campusmate.utils.Event<>("Announcement moved to archives"));
             }
 
             @Override

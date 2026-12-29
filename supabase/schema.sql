@@ -17,6 +17,7 @@
 -- Extensions
 -- ============================================================
 create extension if not exists pgcrypto; -- gen_random_uuid()
+create extension if not exists pg_cron;  -- archive_ended_events() schedule
 
 -- ============================================================
 -- departments
@@ -396,9 +397,13 @@ begin
     if v_archiving then
         new.archived_from_status := old.status;
         new.archived_at := v_now;
-        new.archived_by := (
-            select coalesce(nullif(trim(concat_ws(' ', first_name, last_name)), ''), email)
-            from public.users where uid = auth.uid());
+        if auth.uid() is null then
+            new.archived_by := 'System'; -- archive_ended_events()
+        else
+            new.archived_by := (
+                select coalesce(nullif(trim(concat_ws(' ', first_name, last_name)), ''), email)
+                from public.users where uid = auth.uid());
+        end if;
         new.restored_at := old.restored_at;
     elsif v_restoring then
         new.archived_from_status := null;
@@ -1074,3 +1079,45 @@ begin
     end loop;
 end
 $$;
+
+-- ============================================================
+-- Ended events move to the archives (see migrations/20261229000003_archive_ended_events.sql)
+-- ============================================================
+-- When an event is over (epoch ms): its end date, or the end of its start day (Philippine
+-- time) if it has none. Null if it has no dates at all. The app stores 0 for an unset date.
+create or replace function public.event_ends_at(p_start bigint, p_end bigint)
+returns bigint
+language sql stable set search_path = public
+as $$
+    select case
+        when p_end > 0 then greatest(p_end, p_start)
+        when p_start > 0 then (extract(epoch from
+            (date_trunc('day', to_timestamp(p_start / 1000.0) at time zone 'Asia/Manila')
+                + interval '1 day') at time zone 'Asia/Manila') * 1000)::bigint
+    end;
+$$;
+
+-- Archives approved events that are over, except those an admin restored after they ended.
+-- Returns how many it archived. Only the scheduled job runs it; clients can't call it.
+create or replace function public.archive_ended_events()
+returns integer
+language plpgsql set search_path = public
+as $$
+declare
+    v_now   bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
+    v_count integer;
+begin
+    update public.events
+    set status = 'archived'
+    where status = 'approved'
+      and public.event_ends_at(start_date, end_date) < v_now
+      and (restored_at is null or restored_at < public.event_ends_at(start_date, end_date));
+    get diagnostics v_count = row_count;
+    return v_count;
+end;
+$$;
+
+revoke execute on function public.archive_ended_events() from public, anon, authenticated;
+
+-- Scheduling under an existing name replaces that job.
+select cron.schedule('archive-ended-events', '*/5 * * * *', 'select public.archive_ended_events()');

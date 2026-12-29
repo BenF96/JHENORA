@@ -85,7 +85,7 @@ Welcome (splash/intro/login/register) · Home (feed + quick access) · Announcem
 
 ## Admin Dashboard Modules
 
-Analytics, User Verification, Department Management, Organization Management, Faculty Approval, Announcement Approval, Event Approval, Rejected Posts, Archives (deleted announcements/events: restore or delete permanently), Live Display, Audit Logs, Notification Manager, Statistics
+Analytics, User Verification, Department Management, Organization Management, Faculty Approval, Announcement Approval, Event Approval, Rejected Posts, Archives (deleted announcements/events, plus approved events, which a `pg_cron` job archives once they end: restore or delete permanently), Live Display, Audit Logs, Notification Manager, Statistics
 
 ## Database Tables
 
